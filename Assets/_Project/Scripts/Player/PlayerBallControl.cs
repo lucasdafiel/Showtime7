@@ -1,11 +1,10 @@
 using System;
 using UnityEngine;
 using Showtime7.Ball;
-using Showtime7.Input;
 
 namespace Showtime7.Player
 {
-    [RequireComponent(typeof(PlayerMovement), typeof(CapsuleCollider))]
+    [RequireComponent(typeof(PlayerAgent), typeof(PlayerMovement), typeof(CapsuleCollider))]
     public class PlayerBallControl : MonoBehaviour
     {
         public event Action<float> OnShootChargeChanged;
@@ -33,9 +32,9 @@ namespace Showtime7.Player
         [SerializeField] private float minShootLift = 0.08f;
         [SerializeField] private float maxShootLift = 0.30f;
 
+        private PlayerAgent _agent;
         private PlayerMovement _movement;
         private CapsuleCollider _collider;
-        private Showtime7InputActions _input;
 
         private BallController _currentBall;
         private float _pickupCooldownTimer;
@@ -52,9 +51,14 @@ namespace Showtime7.Player
 
         private void Awake()
         {
+            _agent = GetComponent<PlayerAgent>();
             _movement = GetComponent<PlayerMovement>();
             _collider = GetComponent<CapsuleCollider>();
-            _input = new Showtime7InputActions();
+
+            if (ballLayer.value == 0)
+            {
+                ballLayer = LayerMask.GetMask("Ball");
+            }
 
             if (dribblePoint != null)
             {
@@ -62,21 +66,6 @@ namespace Showtime7.Player
             }
 
             UpdateChargeVisual(0f);
-        }
-
-        private void OnEnable()
-        {
-            _input.Gameplay.Enable();
-        }
-
-        private void OnDisable()
-        {
-            _input.Gameplay.Disable();
-        }
-
-        private void OnDestroy()
-        {
-            _input.Dispose();
         }
 
         private void Update()
@@ -95,14 +84,40 @@ namespace Showtime7.Player
             }
 
             UpdateDribbleOffset();
-            HandleBallActions();
+
+            if (!_agent.IsStunned)
+            {
+                HandleBallActions();
+            }
         }
 
         private void FixedUpdate()
         {
-            if (HasBall || _pickupCooldownTimer > 0f) return;
+            if (HasBall || _pickupCooldownTimer > 0f || _agent.IsStunned) return;
 
             TryPickupNearbyBall();
+        }
+
+        public bool ForceTakeBall(BallController ball)
+        {
+            if (ball == null) return false;
+
+            if (ball.TryClaimPossession(transform, dribblePoint, _collider, _agent.Team))
+            {
+                _currentBall = ball;
+                _pickupCooldownTimer = 0f;
+                return true;
+            }
+
+            return false;
+        }
+
+        public void NotifyPossessionStolen(float recoveryCooldown)
+        {
+            _currentBall = null;
+            ResetShootCharge();
+            ClearSkillDribbleOffset();
+            _pickupCooldownTimer = Mathf.Max(_pickupCooldownTimer, recoveryCooldown);
         }
 
         public void SetSkillDribbleOffset(Vector3 localOffset)
@@ -137,7 +152,7 @@ namespace Showtime7.Player
                 if (ball.HasOwner) continue;
                 if (ball.transform.position.y > maxPickupHeight) continue;
 
-                if (ball.TryClaimPossession(transform, dribblePoint, _collider))
+                if (ball.TryClaimPossession(transform, dribblePoint, _collider, _agent.Team))
                 {
                     _currentBall = ball;
                     break;
@@ -156,20 +171,19 @@ namespace Showtime7.Player
                 baseZ + _skillDribbleOffset.z
             );
 
-            // Velocidade de interpolação mais agressiva durante fintas deixa o elástico e o corte bem secos
             float lerpSpeed = _skillDribbleOffset.sqrMagnitude > 0.001f ? 28f : 12f;
             dribblePoint.localPosition = Vector3.Lerp(dribblePoint.localPosition, targetLocalPos, lerpSpeed * Time.deltaTime);
         }
 
         private void HandleBallActions()
         {
-            if (_input.Gameplay.Pass.WasPressedThisFrame())
+            if (_agent.PassPressed)
             {
                 ExecutePass();
                 return;
             }
 
-            if (_input.Gameplay.Shoot.IsPressed())
+            if (_agent.ShootHeld)
             {
                 _isChargingShoot = true;
                 _chargeTimer = Mathf.Min(_chargeTimer + Time.deltaTime, maxChargeTime);

@@ -153,6 +153,16 @@ namespace Showtime7.Input
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""Tackle"",
+                    ""type"": ""Button"",
+                    ""id"": ""32fd3d46-ace1-44d8-b5c3-165f4b99607d"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -375,6 +385,28 @@ namespace Showtime7.Input
                     ""action"": ""SkillSpecial"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""40db47a1-50ca-4abb-8869-35de6ed33f58"",
+                    ""path"": ""<Keyboard>/space"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Tackle"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f4660b9c-18af-493f-b41a-964eff6a590b"",
+                    ""path"": ""<Gamepad>/buttonWest"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Tackle"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -389,6 +421,7 @@ namespace Showtime7.Input
             m_Gameplay_Shoot = m_Gameplay.FindAction("Shoot", throwIfNotFound: true);
             m_Gameplay_SkillStick = m_Gameplay.FindAction("SkillStick", throwIfNotFound: true);
             m_Gameplay_SkillSpecial = m_Gameplay.FindAction("SkillSpecial", throwIfNotFound: true);
+            m_Gameplay_Tackle = m_Gameplay.FindAction("Tackle", throwIfNotFound: true);
         }
 
         ~@Showtime7InputActions()
@@ -475,6 +508,7 @@ namespace Showtime7.Input
         private readonly InputAction m_Gameplay_Shoot;
         private readonly InputAction m_Gameplay_SkillStick;
         private readonly InputAction m_Gameplay_SkillSpecial;
+        private readonly InputAction m_Gameplay_Tackle;
         /// <summary>
         /// Provides access to input actions defined in input action map "Gameplay".
         /// </summary>
@@ -510,6 +544,10 @@ namespace Showtime7.Input
             /// Provides access to the underlying input action "Gameplay/SkillSpecial".
             /// </summary>
             public InputAction @SkillSpecial => m_Wrapper.m_Gameplay_SkillSpecial;
+            /// <summary>
+            /// Provides access to the underlying input action "Gameplay/Tackle".
+            /// </summary>
+            public InputAction @Tackle => m_Wrapper.m_Gameplay_Tackle;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -554,6 +592,9 @@ namespace Showtime7.Input
                 @SkillSpecial.started += instance.OnSkillSpecial;
                 @SkillSpecial.performed += instance.OnSkillSpecial;
                 @SkillSpecial.canceled += instance.OnSkillSpecial;
+                @Tackle.started += instance.OnTackle;
+                @Tackle.performed += instance.OnTackle;
+                @Tackle.canceled += instance.OnTackle;
             }
 
             /// <summary>
@@ -583,6 +624,9 @@ namespace Showtime7.Input
                 @SkillSpecial.started -= instance.OnSkillSpecial;
                 @SkillSpecial.performed -= instance.OnSkillSpecial;
                 @SkillSpecial.canceled -= instance.OnSkillSpecial;
+                @Tackle.started -= instance.OnTackle;
+                @Tackle.performed -= instance.OnTackle;
+                @Tackle.canceled -= instance.OnTackle;
             }
 
             /// <summary>
@@ -665,6 +709,13 @@ namespace Showtime7.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnSkillSpecial(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Tackle" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnTackle(InputAction.CallbackContext context);
         }
     }
 }

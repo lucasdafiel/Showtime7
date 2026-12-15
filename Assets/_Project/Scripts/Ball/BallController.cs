@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Showtime7.Core;
 
 namespace Showtime7.Ball
 {
@@ -10,6 +11,7 @@ namespace Showtime7.Ball
         // Eventos desacoplados para Modo Flow, Gol de Placa, Bola Dourada e Shot Clock
         public event Action<Vector3> OnWallBounce;
         public event Action<Transform, Transform> OnPossessionChanged;
+        public event Action<TeamSide, TeamSide> OnTeamPossessionChanged;
 
         [Header("Física Arcade")]
         [SerializeField] private float maxSpeed = 28f;
@@ -46,10 +48,15 @@ namespace Showtime7.Ball
         private Transform _dribblePoint;
         private Collider _ignoredOwnerCollider;
         private float _ignoreCollisionTimer;
+
+        private Collider _tempIgnoredCollider;
+        private float _tempIgnoreTimer;
+
         private float _worldRadius;
 
         public Vector3 Velocity => _rb.linearVelocity;
         public Transform CurrentOwner { get; private set; }
+        public TeamSide CurrentOwnerTeam { get; private set; } = TeamSide.None;
         public bool HasOwner => CurrentOwner != null;
 
         private void Awake()
@@ -66,6 +73,7 @@ namespace Showtime7.Ball
         private void OnDisable()
         {
             RestoreIgnoredOwnerCollision();
+            RestoreTempIgnoredCollider();
         }
 
         private void Update()
@@ -81,6 +89,7 @@ namespace Showtime7.Ball
         private void FixedUpdate()
         {
             UpdateReleaseCollisionGrace();
+            UpdateTempIgnoredCollider();
 
             if (_rb.position.y < minAllowedY)
             {
@@ -99,19 +108,26 @@ namespace Showtime7.Ball
             ClampMaxSpeed();
         }
 
-        public bool TryClaimPossession(Transform newOwner, Transform dribblePoint, Collider ownerCollider)
+        public bool TryClaimPossession(Transform newOwner, Transform dribblePoint, Collider ownerCollider, TeamSide ownerTeam = TeamSide.None)
         {
             if (HasOwner && CurrentOwner == newOwner) return true;
 
             Transform previousOwner = CurrentOwner;
+            TeamSide previousTeam = CurrentOwnerTeam;
 
-            // Se outro jogador estava na janela de carência, restaura a colisão dele antes de trocar
             if (_ignoredOwnerCollider != null && _ignoredOwnerCollider != ownerCollider)
             {
                 RestoreIgnoredOwnerCollision();
             }
 
+            if (_tempIgnoredCollider != null && _tempIgnoredCollider == ownerCollider)
+            {
+                _tempIgnoredCollider = null;
+                _tempIgnoreTimer = 0f;
+            }
+
             CurrentOwner = newOwner;
+            CurrentOwnerTeam = ownerTeam;
             _dribblePoint = dribblePoint;
             _ignoredOwnerCollider = ownerCollider;
             _ignoreCollisionTimer = 0f;
@@ -123,6 +139,11 @@ namespace Showtime7.Ball
             }
 
             OnPossessionChanged?.Invoke(previousOwner, CurrentOwner);
+            if (previousTeam != CurrentOwnerTeam)
+            {
+                OnTeamPossessionChanged?.Invoke(previousTeam, CurrentOwnerTeam);
+            }
+
             return true;
         }
 
@@ -131,8 +152,10 @@ namespace Showtime7.Ball
             if (!HasOwner) return;
 
             Transform previousOwner = CurrentOwner;
+            TeamSide previousTeam = CurrentOwnerTeam;
 
             CurrentOwner = null;
+            CurrentOwnerTeam = TeamSide.None;
             _dribblePoint = null;
 
             // Mantém a colisão ignorada por uma fração de segundo para a cápsula não esmagar a bola na parede
@@ -142,6 +165,21 @@ namespace Showtime7.Ball
             }
 
             OnPossessionChanged?.Invoke(previousOwner, null);
+            if (previousTeam != TeamSide.None)
+            {
+                OnTeamPossessionChanged?.Invoke(previousTeam, TeamSide.None);
+            }
+        }
+
+        public void TemporarilyIgnoreCollider(Collider targetCollider, float duration)
+        {
+            if (targetCollider == null || duration <= 0f || targetCollider == _ignoredOwnerCollider) return;
+
+            RestoreTempIgnoredCollider();
+
+            _tempIgnoredCollider = targetCollider;
+            _tempIgnoreTimer = duration;
+            Physics.IgnoreCollision(_sphereCollider, _tempIgnoredCollider, true);
         }
 
         public void ReleaseAndKick(Vector3 direction, float force)
@@ -162,7 +200,6 @@ namespace Showtime7.Ball
                 OnWallBounce?.Invoke(wallHit.point);
             }
 
-            // Zera a velocidade residual da condução para o passe/chute sair limpo na direção exata
             _rb.linearVelocity = Vector3.zero;
             Kick(kickDir, finalForce);
         }
@@ -185,6 +222,7 @@ namespace Showtime7.Ball
         {
             ReleasePossession();
             RestoreIgnoredOwnerCollision();
+            RestoreTempIgnoredCollider();
             _rb.linearVelocity = Vector3.zero;
             _rb.angularVelocity = Vector3.zero;
             _rb.position = targetPosition;
@@ -212,7 +250,6 @@ namespace Showtime7.Ball
 
             Vector3 targetPos = new Vector3(_dribblePoint.position.x, _worldRadius, _dribblePoint.position.z);
 
-            // Recua o ponto de condução para antes da superfície caso o jogador encoste de frente na parede
             Vector3 ownerOrigin = new Vector3(CurrentOwner.position.x, _worldRadius, CurrentOwner.position.z);
             Vector3 castVector = targetPos - ownerOrigin;
             float castDistance = castVector.magnitude;
@@ -226,7 +263,6 @@ namespace Showtime7.Ball
 
             Vector3 toTarget = targetPos - _rb.position;
 
-            // Se a bola ficar presa em um obstáculo e se afastar demais, solta a posse em vez de atravessar
             Vector2 flatDelta = new Vector2(toTarget.x, toTarget.z);
             if (flatDelta.magnitude > maxDribbleBreakDistance)
             {
@@ -254,9 +290,20 @@ namespace Showtime7.Ball
             }
         }
 
+        private void UpdateTempIgnoredCollider()
+        {
+            if (_tempIgnoredCollider == null) return;
+
+            _tempIgnoreTimer -= Time.fixedDeltaTime;
+            if (_tempIgnoreTimer <= 0f)
+            {
+                RestoreTempIgnoredCollider();
+            }
+        }
+
         private void RestoreIgnoredOwnerCollision()
         {
-            if (_ignoredOwnerCollider != null && _sphereCollider != null)
+            if (_ignoredOwnerCollider != null && _sphereCollider != null && _ignoredOwnerCollider != _tempIgnoredCollider)
             {
                 Physics.IgnoreCollision(_sphereCollider, _ignoredOwnerCollider, false);
             }
@@ -265,13 +312,20 @@ namespace Showtime7.Ball
             _ignoreCollisionTimer = 0f;
         }
 
+        private void RestoreTempIgnoredCollider()
+        {
+            if (_tempIgnoredCollider != null && _sphereCollider != null && _tempIgnoredCollider != _ignoredOwnerCollider)
+            {
+                Physics.IgnoreCollision(_sphereCollider, _tempIgnoredCollider, false);
+            }
+
+            _tempIgnoredCollider = null;
+            _tempIgnoreTimer = 0f;
+        }
+
         private void ResetToSafetyPosition()
         {
-            ReleasePossession();
-            RestoreIgnoredOwnerCollision();
-            _rb.linearVelocity = Vector3.zero;
-            _rb.angularVelocity = Vector3.zero;
-            _rb.position = safetyRespawnPosition;
+            ResetBall(safetyRespawnPosition);
         }
 
         private void CheckGrounded()
@@ -299,7 +353,6 @@ namespace Showtime7.Ball
 
         private void OnCollisionEnter(Collision collision)
         {
-            // Só conta tabela real na parede quando a bola está livre (passe ou chute)
             if (HasOwner) return;
             if ((wallLayer.value & (1 << collision.gameObject.layer)) == 0) return;
 

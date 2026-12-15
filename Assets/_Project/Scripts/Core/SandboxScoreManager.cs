@@ -14,9 +14,11 @@ namespace Showtime7.Core
 
         [Header("Referências para Reset")]
         [SerializeField] private BallController ball;
-        [SerializeField] private PlayerMovement player;
+        [SerializeField] private PlayerMovement homePlayer;
+        [SerializeField] private PlayerMovement awayPlayer;
         [SerializeField] private Vector3 ballKickoffPosition = new Vector3(0f, 1.2f, 0f);
-        [SerializeField] private Vector3 playerKickoffPosition = new Vector3(-4f, 1f, 0f);
+        [SerializeField] private Vector3 homeKickoffPosition = new Vector3(-4f, 1f, 0f);
+        [SerializeField] private Vector3 awayKickoffPosition = new Vector3(4f, 1f, 0f);
         [SerializeField] private float resetDelaySeconds = 1.5f;
 
         [Header("HUD Temporária")]
@@ -47,7 +49,6 @@ namespace Showtime7.Core
 
         private void HandleGoalScored(TeamSide scoringTeam, BallController scoredBall)
         {
-            // Trava contra contagem dupla caso a bola quique na rede e cruze o sensor novamente antes do reset
             if (_isResetting || scoringTeam == TeamSide.None) return;
 
             if (scoringTeam == TeamSide.Home)
@@ -76,9 +77,14 @@ namespace Showtime7.Core
                 ball.ResetBall(ballKickoffPosition);
             }
 
-            if (player != null)
+            if (homePlayer != null)
             {
-                player.ResetPosition(playerKickoffPosition, Quaternion.LookRotation(Vector3.right));
+                homePlayer.ResetPosition(homeKickoffPosition, Quaternion.LookRotation(Vector3.right));
+            }
+
+            if (awayPlayer != null)
+            {
+                awayPlayer.ResetPosition(awayKickoffPosition, Quaternion.LookRotation(Vector3.left));
             }
 
             SetGoalBanner(false, string.Empty);

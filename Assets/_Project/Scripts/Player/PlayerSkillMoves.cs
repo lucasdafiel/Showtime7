@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using Showtime7.Input;
+using Showtime7.Ball;
 
 namespace Showtime7.Player
 {
@@ -15,7 +15,7 @@ namespace Showtime7.Player
         Flick
     }
 
-    [RequireComponent(typeof(PlayerMovement), typeof(PlayerBallControl))]
+    [RequireComponent(typeof(PlayerAgent), typeof(PlayerMovement), typeof(PlayerBallControl))]
     public class PlayerSkillMoves : MonoBehaviour
     {
         // Evento pronto para alimentar Trunfo Gol de Placa (3s), Modo Flow e Gaiola X1
@@ -25,6 +25,11 @@ namespace Showtime7.Player
         [SerializeField] private float globalCooldown = 0.45f;
         [SerializeField] private float stickTriggerThreshold = 0.6f;
         [SerializeField] private float stickResetThreshold = 0.25f;
+
+        [Header("Interação contra Marcador")]
+        [SerializeField] private LayerMask playerLayer;
+        [SerializeField] private float dribbleBreakRadius = 2.8f;
+        [SerializeField] private float pannaPassThroughDuration = 0.30f;
 
         [Header("1. Corte Seco (Sharp Cut)")]
         [SerializeField] private float cutBurstSpeed = 11.5f;
@@ -47,44 +52,41 @@ namespace Showtime7.Player
         [SerializeField] private float pannaBurstDuration = 0.26f;
 
         [Header("4. Chapéu (Flick)")]
-        [SerializeField] private float flickBallForce = 4.0f;
-        [SerializeField] private float flickForwardRatio = 0.52f;
-        [SerializeField] private float flickUpRatio = 0.85f;
-        [SerializeField] private float flickPickupCooldown = 0.35f;
+        [SerializeField] private float flickBallForce = 4.7f;
+        [SerializeField] private float flickForwardRatio = 0.48f;
+        [SerializeField] private float flickUpRatio = 0.88f;
+        [SerializeField] private float flickPickupCooldown = 0.38f;
         [SerializeField] private float flickFollowSpeed = 8.5f;
         [SerializeField] private float flickBurstDuration = 0.24f;
 
+        private PlayerAgent _agent;
         private PlayerMovement _movement;
         private PlayerBallControl _ballControl;
-        private Showtime7InputActions _input;
 
         private Coroutine _activeSkillRoutine;
         private float _cooldownTimer;
         private bool _skillStickArmed = true;
 
+        private readonly Collider[] _defenderHits = new Collider[4];
+
         public bool IsPerformingSkill => _activeSkillRoutine != null;
+        public bool IsEvadingTackle { get; private set; }
 
         private void Awake()
         {
+            _agent = GetComponent<PlayerAgent>();
             _movement = GetComponent<PlayerMovement>();
             _ballControl = GetComponent<PlayerBallControl>();
-            _input = new Showtime7InputActions();
-        }
 
-        private void OnEnable()
-        {
-            _input.Gameplay.Enable();
+            if (playerLayer.value == 0)
+            {
+                playerLayer = LayerMask.GetMask("Player");
+            }
         }
 
         private void OnDisable()
         {
             CancelActiveSkill();
-            _input.Gameplay.Disable();
-        }
-
-        private void OnDestroy()
-        {
-            _input.Dispose();
         }
 
         private void Update()
@@ -94,15 +96,15 @@ namespace Showtime7.Player
                 _cooldownTimer -= Time.deltaTime;
             }
 
-            Vector2 stickInput = _input.Gameplay.SkillStick.ReadValue<Vector2>();
+            Vector2 stickInput = _agent.SkillStickInput;
             if (stickInput.magnitude < stickResetThreshold)
             {
                 _skillStickArmed = true;
             }
 
-            if (IsPerformingSkill || _cooldownTimer > 0f || !_ballControl.HasBall) return;
+            if (IsPerformingSkill || _cooldownTimer > 0f || !_ballControl.HasBall || _agent.IsStunned) return;
 
-            if (_input.Gameplay.SkillSpecial.WasPressedThisFrame())
+            if (_agent.SkillSpecialPressed)
             {
                 StartSkill(SkillMoveType.Elastico);
                 return;
@@ -127,13 +129,13 @@ namespace Showtime7.Player
                 _activeSkillRoutine = null;
             }
 
+            IsEvadingTackle = false;
             _movement.ClearVelocityOverride();
             _ballControl.ClearSkillDribbleOffset();
         }
 
         private SkillMoveType ResolveRelativeSkill(Vector2 stickInput)
         {
-            // Converte o toque das setas/analógico direito para a referência do corpo do jogador
             Vector3 worldStickDir = new Vector3(stickInput.x, 0f, stickInput.y).normalized;
             Vector3 forward = GetFlatForward();
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
@@ -152,6 +154,7 @@ namespace Showtime7.Player
         private void StartSkill(SkillMoveType moveType)
         {
             _cooldownTimer = globalCooldown;
+            ApplyDribbleEffectOnNearbyDefenders(moveType);
             OnSkillMoveExecuted?.Invoke(moveType, transform.position);
 
             switch (moveType)
@@ -174,8 +177,50 @@ namespace Showtime7.Player
             }
         }
 
+        private void ApplyDribbleEffectOnNearbyDefenders(SkillMoveType moveType)
+        {
+            Vector3 forward = GetFlatForward();
+            BallController ball = _ballControl.CurrentBall;
+
+            float stunDuration = moveType switch
+            {
+                SkillMoveType.SharpCutLeft or SkillMoveType.SharpCutRight => 0.40f,
+                SkillMoveType.Elastico => 0.55f,
+                SkillMoveType.Panna => 0.65f,
+                SkillMoveType.Flick => 0.45f,
+                _ => 0f
+            };
+
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, dribbleBreakRadius, _defenderHits, playerLayer);
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider col = _defenderHits[i];
+                if (col.transform == transform) continue;
+                if (!col.TryGetComponent(out PlayerAgent otherAgent)) continue;
+                if (otherAgent.Team == _agent.Team) continue;
+
+                Vector3 toDefender = col.transform.position - transform.position;
+                toDefender.y = 0f;
+                if (toDefender.sqrMagnitude < 0.001f) continue;
+
+                // Só desequilibra marcadores que estão à frente do driblador
+                if (Vector3.Dot(forward, toDefender.normalized) < 0.15f) continue;
+
+                otherAgent.ApplyStun(stunDuration);
+
+                // Na Caneta, deixa a bola passar limpa pela cápsula do marcador na Caixa Cinza
+                if (moveType == SkillMoveType.Panna && ball != null)
+                {
+                    ball.TemporarilyIgnoreCollider(col, pannaPassThroughDuration);
+                }
+            }
+        }
+
         private IEnumerator SharpCutRoutine(float sideSign)
         {
+            IsEvadingTackle = true;
+
             Vector3 forward = GetFlatForward();
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
             Vector3 cutDir = (right * sideSign + forward * 0.25f).normalized;
@@ -186,7 +231,6 @@ namespace Showtime7.Player
             float elapsed = 0f;
             while (elapsed < cutDuration)
             {
-                // Permite cancelar o drible instantaneamente se o jogador chutar ou passar
                 if (!_ballControl.HasBall) break;
 
                 elapsed += Time.deltaTime;
@@ -198,10 +242,11 @@ namespace Showtime7.Player
 
         private IEnumerator ElasticoRoutine()
         {
+            IsEvadingTackle = true;
+
             Vector3 forward = GetFlatForward();
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
 
-            // Se o jogador estiver inclinando o direcional para um lado, sai para esse lado; senão, sai para a direita
             float exitSign = 1f;
             if (_movement.IsMoving)
             {
@@ -214,7 +259,6 @@ namespace Showtime7.Player
 
             float feintSign = -exitSign;
 
-            // Fase 1: ameaça rápida para fora (chicoteia a bola para o lado da finta)
             Vector3 feintDir = (forward * 0.7f + right * feintSign * 0.7f).normalized;
             _ballControl.SetSkillDribbleOffset(new Vector3(elasticoFeintOffset * feintSign, 0f, 0.25f));
             _movement.SetVelocityOverride(feintDir * elasticoFeintSpeed, elasticoFeintDuration);
@@ -232,7 +276,6 @@ namespace Showtime7.Player
                 yield return null;
             }
 
-            // Fase 2: puxada seca para o lado oposto com arranque diagonal
             Vector3 exitDir = (forward * 0.85f + right * exitSign * 0.55f).normalized;
             _ballControl.SetSkillDribbleOffset(new Vector3(elasticoSnapOffset * exitSign, 0f, 0.35f));
             _movement.SetVelocityOverride(exitDir * elasticoExitSpeed, elasticoSnapDuration);
@@ -251,10 +294,11 @@ namespace Showtime7.Player
 
         private IEnumerator PannaRoutine()
         {
+            IsEvadingTackle = true;
+
             Vector3 forward = GetFlatForward();
             Vector3 launchDir = (forward + Vector3.up * pannaBallLift).normalized;
 
-            // Impulso calculado para a massa 0.45kg da bola (~12.9 m/s) para o jogador alcançar na corrida
             _ballControl.LaunchBallFromSkill(launchDir, pannaBallForce, pannaPickupCooldown);
             _movement.SetVelocityOverride(forward * pannaChaseSpeed, pannaBurstDuration);
 
@@ -264,10 +308,11 @@ namespace Showtime7.Player
 
         private IEnumerator FlickRoutine()
         {
+            IsEvadingTackle = true;
+
             Vector3 forward = GetFlatForward();
             Vector3 launchDir = (forward * flickForwardRatio + Vector3.up * flickUpRatio).normalized;
 
-            // Arco calibrado para passar ~2.9m de altura (acima de uma cápsula de 1.8m) e cair na passada
             _ballControl.LaunchBallFromSkill(launchDir, flickBallForce, flickPickupCooldown);
             _movement.SetVelocityOverride(forward * flickFollowSpeed, flickBurstDuration);
 
@@ -277,6 +322,7 @@ namespace Showtime7.Player
 
         private void FinishSkill()
         {
+            IsEvadingTackle = false;
             _movement.ClearVelocityOverride();
             _ballControl.ClearSkillDribbleOffset();
             _activeSkillRoutine = null;

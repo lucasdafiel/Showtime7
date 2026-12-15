@@ -1,9 +1,8 @@
 using UnityEngine;
-using Showtime7.Input;
 
 namespace Showtime7.Player
 {
-    [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
+    [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider), typeof(PlayerAgent))]
     public class PlayerMovement : MonoBehaviour
     {
         [Header("Velocidade")]
@@ -16,8 +15,7 @@ namespace Showtime7.Player
         [SerializeField] private float turnSpeed = 720f;
 
         private Rigidbody _rb;
-        private Showtime7InputActions _input;
-        private Vector2 _moveInput;
+        private PlayerAgent _agent;
         private bool _isSprinting;
 
         private bool _hasVelocityOverride;
@@ -32,7 +30,7 @@ namespace Showtime7.Player
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
-            _input = new Showtime7InputActions();
+            _agent = GetComponent<PlayerAgent>();
 
             // Congela a rotação física para a cápsula nunca tombar ao colidir com a bola ou paredes
             _rb.constraints = RigidbodyConstraints.FreezeRotation;
@@ -40,27 +38,19 @@ namespace Showtime7.Player
             _rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
         }
 
-        private void OnEnable()
-        {
-            _input.Gameplay.Enable();
-        }
-
-        private void OnDisable()
-        {
-            _input.Gameplay.Disable();
-        }
-
-        private void OnDestroy()
-        {
-            _input.Dispose();
-        }
-
         private void Update()
         {
-            _moveInput = _input.Gameplay.Move.ReadValue<Vector2>();
-            _isSprinting = _input.Gameplay.Sprint.IsPressed();
+            if (_agent.IsStunned)
+            {
+                MoveDirection = Vector3.zero;
+                _isSprinting = false;
+                return;
+            }
 
-            Vector3 rawDir = new Vector3(_moveInput.x, 0f, _moveInput.y);
+            Vector2 moveInput = _agent.MoveInput;
+            _isSprinting = _agent.SprintHeld;
+
+            Vector3 rawDir = new Vector3(moveInput.x, 0f, moveInput.y);
             MoveDirection = rawDir.sqrMagnitude > 1f ? rawDir.normalized : rawDir;
         }
 
@@ -92,6 +82,7 @@ namespace Showtime7.Player
         public void ResetPosition(Vector3 targetPosition, Quaternion targetRotation)
         {
             ClearVelocityOverride();
+            _agent.ClearStun();
             _rb.linearVelocity = Vector3.zero;
             _rb.angularVelocity = Vector3.zero;
             _rb.position = targetPosition;
