@@ -31,6 +31,7 @@ namespace Showtime7.Core
 
             Vector3 focusPoint = CalculateFocusPoint();
             focusPoint.x = Mathf.Clamp(focusPoint.x, focusBoundsX.x, focusBoundsX.y);
+            focusPoint.y = Mathf.Clamp(focusPoint.y, 0f, 2f);
             focusPoint.z = Mathf.Clamp(focusPoint.z, focusBoundsZ.x, focusBoundsZ.y);
 
             float extraZoom = CalculateExtraZoom();

@@ -21,6 +21,14 @@ namespace Showtime7.Ball
         [SerializeField] private float dribbleFollowSpeed = 22f;
         [SerializeField] private float maxDribblePullSpeed = 16f;
         [SerializeField] private float maxDribbleBreakDistance = 2.2f;
+        [SerializeField] private float wallSafetyMargin = 0.06f;
+        [SerializeField] private float releaseCollisionGraceTime = 0.18f;
+
+        [Header("Proteção contra Parede à Queima-Roupa")]
+        [SerializeField] private float pointBlankWallCheckDistance = 0.35f;
+        [SerializeField] private float pointBlankBounceRetention = 0.55f;
+        [SerializeField] private Vector3 safetyRespawnPosition = new Vector3(0f, 1.5f, 0f);
+        [SerializeField] private float minAllowedY = -2f;
 
         [Header("Detecção")]
         [SerializeField] private LayerMask wallLayer;
@@ -36,7 +44,8 @@ namespace Showtime7.Ball
         private bool _isGrounded;
 
         private Transform _dribblePoint;
-        private Collider _ownerCollider;
+        private Collider _ignoredOwnerCollider;
+        private float _ignoreCollisionTimer;
         private float _worldRadius;
 
         public Vector3 Velocity => _rb.linearVelocity;
@@ -54,6 +63,11 @@ namespace Showtime7.Ball
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
         }
 
+        private void OnDisable()
+        {
+            RestoreIgnoredOwnerCollision();
+        }
+
         private void Update()
         {
             if (!enableDebugKick || HasOwner || Keyboard.current == null) return;
@@ -66,6 +80,14 @@ namespace Showtime7.Ball
 
         private void FixedUpdate()
         {
+            UpdateReleaseCollisionGrace();
+
+            if (_rb.position.y < minAllowedY)
+            {
+                ResetToSafetyPosition();
+                return;
+            }
+
             if (HasOwner)
             {
                 UpdateDribbleFollow();
@@ -82,16 +104,22 @@ namespace Showtime7.Ball
             if (HasOwner && CurrentOwner == newOwner) return true;
 
             Transform previousOwner = CurrentOwner;
-            ClearOwnerCollisionIgnore();
+
+            // Se outro jogador estava na janela de carência, restaura a colisão dele antes de trocar
+            if (_ignoredOwnerCollider != null && _ignoredOwnerCollider != ownerCollider)
+            {
+                RestoreIgnoredOwnerCollision();
+            }
 
             CurrentOwner = newOwner;
             _dribblePoint = dribblePoint;
-            _ownerCollider = ownerCollider;
+            _ignoredOwnerCollider = ownerCollider;
+            _ignoreCollisionTimer = 0f;
 
             // Ignora colisão só com o dono atual para a cápsula não chutar a bola sem querer ao girar
-            if (_ownerCollider != null)
+            if (_ignoredOwnerCollider != null)
             {
-                Physics.IgnoreCollision(_sphereCollider, _ownerCollider, true);
+                Physics.IgnoreCollision(_sphereCollider, _ignoredOwnerCollider, true);
             }
 
             OnPossessionChanged?.Invoke(previousOwner, CurrentOwner);
@@ -103,11 +131,15 @@ namespace Showtime7.Ball
             if (!HasOwner) return;
 
             Transform previousOwner = CurrentOwner;
-            ClearOwnerCollisionIgnore();
 
             CurrentOwner = null;
             _dribblePoint = null;
-            _ownerCollider = null;
+
+            // Mantém a colisão ignorada por uma fração de segundo para a cápsula não esmagar a bola na parede
+            if (_ignoredOwnerCollider != null)
+            {
+                _ignoreCollisionTimer = releaseCollisionGraceTime;
+            }
 
             OnPossessionChanged?.Invoke(previousOwner, null);
         }
@@ -116,9 +148,23 @@ namespace Showtime7.Ball
         {
             ReleasePossession();
 
+            if (direction.sqrMagnitude < 0.001f) return;
+
+            Vector3 kickDir = direction.normalized;
+            float finalForce = force;
+
+            // Se o chute/passe sair colado em uma parede mirando para dentro dela, reflete na saída para evitar tunelamento
+            if (Physics.SphereCast(_rb.position, _worldRadius, kickDir, out RaycastHit wallHit, pointBlankWallCheckDistance, wallLayer) &&
+                Vector3.Dot(kickDir, wallHit.normal) < 0f)
+            {
+                kickDir = Vector3.Reflect(kickDir, wallHit.normal).normalized;
+                finalForce *= pointBlankBounceRetention;
+                OnWallBounce?.Invoke(wallHit.point);
+            }
+
             // Zera a velocidade residual da condução para o passe/chute sair limpo na direção exata
             _rb.linearVelocity = Vector3.zero;
-            Kick(direction, force);
+            Kick(kickDir, finalForce);
         }
 
         public void Kick(Vector3 direction, float force)
@@ -142,16 +188,29 @@ namespace Showtime7.Ball
 
         private void UpdateDribbleFollow()
         {
-            if (_dribblePoint == null)
+            if (_dribblePoint == null || CurrentOwner == null)
             {
                 ReleasePossession();
                 return;
             }
 
             Vector3 targetPos = new Vector3(_dribblePoint.position.x, _worldRadius, _dribblePoint.position.z);
+
+            // Recua o ponto de condução para antes da superfície caso o jogador encoste de frente na parede
+            Vector3 ownerOrigin = new Vector3(CurrentOwner.position.x, _worldRadius, CurrentOwner.position.z);
+            Vector3 castVector = targetPos - ownerOrigin;
+            float castDistance = castVector.magnitude;
+
+            if (castDistance > 0.001f &&
+                Physics.SphereCast(ownerOrigin, _worldRadius, castVector.normalized, out RaycastHit wallHit, castDistance, wallLayer))
+            {
+                float safeDist = Mathf.Max(0f, wallHit.distance - wallSafetyMargin);
+                targetPos = ownerOrigin + castVector.normalized * safeDist;
+            }
+
             Vector3 toTarget = targetPos - _rb.position;
 
-            // Se a bola travar atrás de uma parede e se afastar demais, solta a posse em vez de atravessar
+            // Se a bola ficar presa em um obstáculo e se afastar demais, solta a posse em vez de atravessar
             Vector2 flatDelta = new Vector2(toTarget.x, toTarget.z);
             if (flatDelta.magnitude > maxDribbleBreakDistance)
             {
@@ -168,12 +227,35 @@ namespace Showtime7.Ball
             _rb.linearVelocity = desiredVelocity;
         }
 
-        private void ClearOwnerCollisionIgnore()
+        private void UpdateReleaseCollisionGrace()
         {
-            if (_ownerCollider != null && _sphereCollider != null)
+            if (HasOwner || _ignoredOwnerCollider == null) return;
+
+            _ignoreCollisionTimer -= Time.fixedDeltaTime;
+            if (_ignoreCollisionTimer <= 0f)
             {
-                Physics.IgnoreCollision(_sphereCollider, _ownerCollider, false);
+                RestoreIgnoredOwnerCollision();
             }
+        }
+
+        private void RestoreIgnoredOwnerCollision()
+        {
+            if (_ignoredOwnerCollider != null && _sphereCollider != null)
+            {
+                Physics.IgnoreCollision(_sphereCollider, _ignoredOwnerCollider, false);
+            }
+
+            _ignoredOwnerCollider = null;
+            _ignoreCollisionTimer = 0f;
+        }
+
+        private void ResetToSafetyPosition()
+        {
+            ReleasePossession();
+            RestoreIgnoredOwnerCollision();
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _rb.position = safetyRespawnPosition;
         }
 
         private void CheckGrounded()
