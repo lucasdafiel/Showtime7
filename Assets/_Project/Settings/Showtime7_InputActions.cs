@@ -133,6 +133,26 @@ namespace Showtime7.Input
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""SkillStick"",
+                    ""type"": ""Value"",
+                    ""id"": ""b7be0d24-6d7d-4e58-9e60-b884fceea7d7"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""SkillSpecial"",
+                    ""type"": ""Button"",
+                    ""id"": ""3ec27b0b-78c7-436f-83e6-96b2f4d51a20"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -267,6 +287,94 @@ namespace Showtime7.Input
                     ""action"": ""Shoot"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""Arrows"",
+                    ""id"": ""9e3149fc-789a-497b-8bb8-69cbd3e167a4"",
+                    ""path"": ""2DVector"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SkillStick"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""up"",
+                    ""id"": ""4fe30810-b9be-4e06-959a-9089b191fa89"",
+                    ""path"": ""<Keyboard>/upArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SkillStick"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""down"",
+                    ""id"": ""0aa5bb89-9e6b-48d8-9f76-ce47981c6e2b"",
+                    ""path"": ""<Keyboard>/downArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SkillStick"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""left"",
+                    ""id"": ""0ca80084-a2c1-4b34-b0e0-6528f54a0813"",
+                    ""path"": ""<Keyboard>/leftArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SkillStick"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""right"",
+                    ""id"": ""db29fa47-3106-499c-a351-6f60b399d0d2"",
+                    ""path"": ""<Keyboard>/rightArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SkillStick"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""2cf98c94-87ae-4c06-bfcb-c7c114fc8417"",
+                    ""path"": ""<Gamepad>/rightStick"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SkillStick"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""14edba28-62df-4c41-a239-8e19f290cc90"",
+                    ""path"": ""<Keyboard>/l"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SkillSpecial"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a9de5c92-11c5-4f7c-aee1-b852d8b740d7"",
+                    ""path"": ""<Gamepad>/leftShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SkillSpecial"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -279,6 +387,8 @@ namespace Showtime7.Input
             m_Gameplay_Sprint = m_Gameplay.FindAction("Sprint", throwIfNotFound: true);
             m_Gameplay_Pass = m_Gameplay.FindAction("Pass", throwIfNotFound: true);
             m_Gameplay_Shoot = m_Gameplay.FindAction("Shoot", throwIfNotFound: true);
+            m_Gameplay_SkillStick = m_Gameplay.FindAction("SkillStick", throwIfNotFound: true);
+            m_Gameplay_SkillSpecial = m_Gameplay.FindAction("SkillSpecial", throwIfNotFound: true);
         }
 
         ~@Showtime7InputActions()
@@ -363,6 +473,8 @@ namespace Showtime7.Input
         private readonly InputAction m_Gameplay_Sprint;
         private readonly InputAction m_Gameplay_Pass;
         private readonly InputAction m_Gameplay_Shoot;
+        private readonly InputAction m_Gameplay_SkillStick;
+        private readonly InputAction m_Gameplay_SkillSpecial;
         /// <summary>
         /// Provides access to input actions defined in input action map "Gameplay".
         /// </summary>
@@ -390,6 +502,14 @@ namespace Showtime7.Input
             /// Provides access to the underlying input action "Gameplay/Shoot".
             /// </summary>
             public InputAction @Shoot => m_Wrapper.m_Gameplay_Shoot;
+            /// <summary>
+            /// Provides access to the underlying input action "Gameplay/SkillStick".
+            /// </summary>
+            public InputAction @SkillStick => m_Wrapper.m_Gameplay_SkillStick;
+            /// <summary>
+            /// Provides access to the underlying input action "Gameplay/SkillSpecial".
+            /// </summary>
+            public InputAction @SkillSpecial => m_Wrapper.m_Gameplay_SkillSpecial;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -428,6 +548,12 @@ namespace Showtime7.Input
                 @Shoot.started += instance.OnShoot;
                 @Shoot.performed += instance.OnShoot;
                 @Shoot.canceled += instance.OnShoot;
+                @SkillStick.started += instance.OnSkillStick;
+                @SkillStick.performed += instance.OnSkillStick;
+                @SkillStick.canceled += instance.OnSkillStick;
+                @SkillSpecial.started += instance.OnSkillSpecial;
+                @SkillSpecial.performed += instance.OnSkillSpecial;
+                @SkillSpecial.canceled += instance.OnSkillSpecial;
             }
 
             /// <summary>
@@ -451,6 +577,12 @@ namespace Showtime7.Input
                 @Shoot.started -= instance.OnShoot;
                 @Shoot.performed -= instance.OnShoot;
                 @Shoot.canceled -= instance.OnShoot;
+                @SkillStick.started -= instance.OnSkillStick;
+                @SkillStick.performed -= instance.OnSkillStick;
+                @SkillStick.canceled -= instance.OnSkillStick;
+                @SkillSpecial.started -= instance.OnSkillSpecial;
+                @SkillSpecial.performed -= instance.OnSkillSpecial;
+                @SkillSpecial.canceled -= instance.OnSkillSpecial;
             }
 
             /// <summary>
@@ -519,6 +651,20 @@ namespace Showtime7.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnShoot(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "SkillStick" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSkillStick(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "SkillSpecial" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSkillSpecial(InputAction.CallbackContext context);
         }
     }
 }

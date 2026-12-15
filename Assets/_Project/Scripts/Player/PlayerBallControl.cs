@@ -8,7 +8,6 @@ namespace Showtime7.Player
     [RequireComponent(typeof(PlayerMovement), typeof(CapsuleCollider))]
     public class PlayerBallControl : MonoBehaviour
     {
-        // Evento pronto para alimentar a barra de força na HUD (Marco 3)
         public event Action<float> OnShootChargeChanged;
 
         [Header("Referências")]
@@ -43,16 +42,24 @@ namespace Showtime7.Player
         private bool _isChargingShoot;
         private float _chargeTimer;
 
-        // Buffer reutilizável evita alocação de memória a cada frame no OverlapSphere
+        private float _baseDribbleLocalY;
+        private Vector3 _skillDribbleOffset;
+
         private readonly Collider[] _ballHits = new Collider[2];
 
         public bool HasBall => _currentBall != null && _currentBall.CurrentOwner == transform;
+        public BallController CurrentBall => HasBall ? _currentBall : null;
 
         private void Awake()
         {
             _movement = GetComponent<PlayerMovement>();
             _collider = GetComponent<CapsuleCollider>();
             _input = new Showtime7InputActions();
+
+            if (dribblePoint != null)
+            {
+                _baseDribbleLocalY = dribblePoint.localPosition.y;
+            }
 
             UpdateChargeVisual(0f);
         }
@@ -82,6 +89,7 @@ namespace Showtime7.Player
             if (!HasBall)
             {
                 _currentBall = null;
+                ClearSkillDribbleOffset();
                 ResetShootCharge();
                 return;
             }
@@ -95,6 +103,28 @@ namespace Showtime7.Player
             if (HasBall || _pickupCooldownTimer > 0f) return;
 
             TryPickupNearbyBall();
+        }
+
+        public void SetSkillDribbleOffset(Vector3 localOffset)
+        {
+            _skillDribbleOffset = localOffset;
+        }
+
+        public void ClearSkillDribbleOffset()
+        {
+            _skillDribbleOffset = Vector3.zero;
+        }
+
+        public void LaunchBallFromSkill(Vector3 direction, float force, float customPickupCooldown)
+        {
+            if (!HasBall) return;
+
+            ResetShootCharge();
+            ClearSkillDribbleOffset();
+
+            _currentBall.ReleaseAndKick(direction, force);
+            _currentBall = null;
+            _pickupCooldownTimer = Mathf.Max(pickupCooldown, customPickupCooldown);
         }
 
         private void TryPickupNearbyBall()
@@ -119,11 +149,16 @@ namespace Showtime7.Player
         {
             if (dribblePoint == null) return;
 
-            // Adiantamento leve da bola durante o sprint reforça a sensação de corrida com bola
-            float targetZ = _movement.IsSprinting ? dribbleOffsetSprint : dribbleOffsetJog;
-            Vector3 localPos = dribblePoint.localPosition;
-            localPos.z = Mathf.Lerp(localPos.z, targetZ, 12f * Time.deltaTime);
-            dribblePoint.localPosition = localPos;
+            float baseZ = _movement.IsSprinting ? dribbleOffsetSprint : dribbleOffsetJog;
+            Vector3 targetLocalPos = new Vector3(
+                _skillDribbleOffset.x,
+                _baseDribbleLocalY + _skillDribbleOffset.y,
+                baseZ + _skillDribbleOffset.z
+            );
+
+            // Velocidade de interpolação mais agressiva durante fintas deixa o elástico e o corte bem secos
+            float lerpSpeed = _skillDribbleOffset.sqrMagnitude > 0.001f ? 28f : 12f;
+            dribblePoint.localPosition = Vector3.Lerp(dribblePoint.localPosition, targetLocalPos, lerpSpeed * Time.deltaTime);
         }
 
         private void HandleBallActions()
@@ -151,6 +186,8 @@ namespace Showtime7.Player
         private void ExecutePass()
         {
             ResetShootCharge();
+            ClearSkillDribbleOffset();
+
             Vector3 aimDir = GetAimDirection();
             aimDir.y = passLift;
 
@@ -161,6 +198,8 @@ namespace Showtime7.Player
 
         private void ExecuteShoot(float chargeRatio)
         {
+            ClearSkillDribbleOffset();
+
             Vector3 aimDir = GetAimDirection();
             aimDir.y = Mathf.Lerp(minShootLift, maxShootLift, chargeRatio);
 
