@@ -304,6 +304,7 @@ GameObject:
   - component: {fileID: 8384893719874647031}
   - component: {fileID: 591689642358870337}
   - component: {fileID: 8586837288127560739}
+  - component: {fileID: -875332326804066138}
   m_Layer: 9
   m_Name: Player
   m_TagString: Untagged
@@ -482,6 +483,41 @@ MonoBehaviour:
   maxChargeTime: 0.7
   minShootLift: 0.08
   maxShootLift: 0.3
+--- !u!114 &-875332326804066138
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5637041026115883077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be13f850d074fc14aa7a8fbe291ed83b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Showtime7.Player.PlayerSkillMoves
+  globalCooldown: 0.45
+  stickTriggerThreshold: 0.6
+  stickResetThreshold: 0.25
+  cutBurstSpeed: 11.5
+  cutDuration: 0.22
+  cutBallSideOffset: 0.65
+  elasticoFeintDuration: 0.14
+  elasticoSnapDuration: 0.22
+  elasticoFeintOffset: 0.95
+  elasticoSnapOffset: 0.75
+  elasticoFeintSpeed: 4.5
+  elasticoExitSpeed: 11.5
+  pannaBallForce: 5.8
+  pannaBallLift: 0.02
+  pannaPickupCooldown: 0.28
+  pannaChaseSpeed: 10.8
+  pannaBurstDuration: 0.26
+  flickBallForce: 4
+  flickForwardRatio: 0.52
+  flickUpRatio: 0.85
+  flickPickupCooldown: 0.35
+  flickFollowSpeed: 8.5
+  flickBurstDuration: 0.24
 --- !u!1 &6581781619555022996
 GameObject:
   m_ObjectHideFlags: 0

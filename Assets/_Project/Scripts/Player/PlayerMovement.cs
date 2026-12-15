@@ -20,7 +20,10 @@ namespace Showtime7.Player
         private Vector2 _moveInput;
         private bool _isSprinting;
 
-        // Propriedades expostas para a Etapa 1.3 (condução/chute) e futuras animações
+        private bool _hasVelocityOverride;
+        private Vector3 _overrideVelocity;
+        private float _overrideTimer;
+
         public Vector3 MoveDirection { get; private set; }
         public bool IsMoving => MoveDirection.sqrMagnitude > 0.01f;
         public bool IsSprinting => _isSprinting && IsMoving;
@@ -57,15 +60,67 @@ namespace Showtime7.Player
             _moveInput = _input.Gameplay.Move.ReadValue<Vector2>();
             _isSprinting = _input.Gameplay.Sprint.IsPressed();
 
-            // Mapeamento direto no plano XZ para combinar com a câmera fixa lateral da arena
             Vector3 rawDir = new Vector3(_moveInput.x, 0f, _moveInput.y);
             MoveDirection = rawDir.sqrMagnitude > 1f ? rawDir.normalized : rawDir;
         }
 
         private void FixedUpdate()
         {
+            if (_hasVelocityOverride)
+            {
+                ApplyVelocityOverride();
+                return;
+            }
+
             ApplyMovement();
             ApplyRotation();
+        }
+
+        public void SetVelocityOverride(Vector3 horizontalVelocity, float duration)
+        {
+            _overrideVelocity = new Vector3(horizontalVelocity.x, 0f, horizontalVelocity.z);
+            _overrideTimer = Mathf.Max(0f, duration);
+            _hasVelocityOverride = _overrideTimer > 0f;
+        }
+
+        public void ClearVelocityOverride()
+        {
+            _hasVelocityOverride = false;
+            _overrideTimer = 0f;
+        }
+
+        public void ResetPosition(Vector3 targetPosition, Quaternion targetRotation)
+        {
+            ClearVelocityOverride();
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _rb.position = targetPosition;
+            _rb.rotation = targetRotation;
+            transform.SetPositionAndRotation(targetPosition, targetRotation);
+        }
+
+        private void ApplyVelocityOverride()
+        {
+            _overrideTimer -= Time.fixedDeltaTime;
+            if (_overrideTimer <= 0f)
+            {
+                _hasVelocityOverride = false;
+                return;
+            }
+
+            Vector3 currentVel = _rb.linearVelocity;
+            _rb.linearVelocity = new Vector3(_overrideVelocity.x, currentVel.y, _overrideVelocity.z);
+
+            if (_overrideVelocity.sqrMagnitude > 0.01f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(_overrideVelocity.normalized, Vector3.up);
+                Quaternion nextRotation = Quaternion.RotateTowards(
+                    _rb.rotation,
+                    targetRotation,
+                    turnSpeed * 1.6f * Time.fixedDeltaTime
+                );
+                _rb.MoveRotation(nextRotation);
+            }
         }
 
         private void ApplyMovement()
@@ -99,15 +154,6 @@ namespace Showtime7.Player
             );
 
             _rb.MoveRotation(nextRotation);
-        }
-
-        public void ResetPosition(Vector3 targetPosition, Quaternion targetRotation)
-        {
-            _rb.linearVelocity = Vector3.zero;
-            _rb.angularVelocity = Vector3.zero;
-            _rb.position = targetPosition;
-            _rb.rotation = targetRotation;
-            transform.SetPositionAndRotation(targetPosition, targetRotation);
         }
     }
 }
