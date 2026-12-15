@@ -157,6 +157,9 @@ MonoBehaviour:
   groundExtraDrag: 1.2
   wallBounceBoost: 1
   maxBounceVerticalSpeed: 4
+  dribbleFollowSpeed: 22
+  maxDribblePullSpeed: 16
+  maxDribbleBreakDistance: 2.2
   wallLayer:
     serializedVersion: 2
     m_Bits: 128
@@ -164,5 +167,5 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   groundCheckDistance: 0.3
-  enableDebugKick: 1
+  enableDebugKick: 0
   debugKickForce: 18
