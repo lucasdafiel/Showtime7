@@ -175,6 +175,22 @@ namespace Showtime7.Ball
             ClampMaxSpeed();
         }
 
+        public void DampenVelocity(float retentionFactor)
+        {
+            _rb.linearVelocity *= Mathf.Clamp01(retentionFactor);
+            _rb.angularVelocity *= Mathf.Clamp01(retentionFactor);
+        }
+
+        public void ResetBall(Vector3 targetPosition)
+        {
+            ReleasePossession();
+            RestoreIgnoredOwnerCollision();
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _rb.position = targetPosition;
+            transform.position = targetPosition;
+        }
+
         [ContextMenu("Testar Chute Diagonal")]
         public void TestDiagonalKick()
         {

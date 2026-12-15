@@ -100,5 +100,14 @@ namespace Showtime7.Player
 
             _rb.MoveRotation(nextRotation);
         }
+
+        public void ResetPosition(Vector3 targetPosition, Quaternion targetRotation)
+        {
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _rb.position = targetPosition;
+            _rb.rotation = targetRotation;
+            transform.SetPositionAndRotation(targetPosition, targetRotation);
+        }
     }
 }
