@@ -163,6 +163,16 @@ namespace Showtime7.Input
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""SwitchPlayer"",
+                    ""type"": ""Button"",
+                    ""id"": ""0e92efaf-c291-4a66-955f-38b5e9c03749"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -407,6 +417,28 @@ namespace Showtime7.Input
                     ""action"": ""Tackle"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a1152455-2c82-4133-916d-adbbb0b78a8b"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SwitchPlayer"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f9c5ca2a-c226-4601-a6a3-370fdb9b504b"",
+                    ""path"": ""<Gamepad>/leftShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SwitchPlayer"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -422,6 +454,7 @@ namespace Showtime7.Input
             m_Gameplay_SkillStick = m_Gameplay.FindAction("SkillStick", throwIfNotFound: true);
             m_Gameplay_SkillSpecial = m_Gameplay.FindAction("SkillSpecial", throwIfNotFound: true);
             m_Gameplay_Tackle = m_Gameplay.FindAction("Tackle", throwIfNotFound: true);
+            m_Gameplay_SwitchPlayer = m_Gameplay.FindAction("SwitchPlayer", throwIfNotFound: true);
         }
 
         ~@Showtime7InputActions()
@@ -509,6 +542,7 @@ namespace Showtime7.Input
         private readonly InputAction m_Gameplay_SkillStick;
         private readonly InputAction m_Gameplay_SkillSpecial;
         private readonly InputAction m_Gameplay_Tackle;
+        private readonly InputAction m_Gameplay_SwitchPlayer;
         /// <summary>
         /// Provides access to input actions defined in input action map "Gameplay".
         /// </summary>
@@ -548,6 +582,10 @@ namespace Showtime7.Input
             /// Provides access to the underlying input action "Gameplay/Tackle".
             /// </summary>
             public InputAction @Tackle => m_Wrapper.m_Gameplay_Tackle;
+            /// <summary>
+            /// Provides access to the underlying input action "Gameplay/SwitchPlayer".
+            /// </summary>
+            public InputAction @SwitchPlayer => m_Wrapper.m_Gameplay_SwitchPlayer;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -595,6 +633,9 @@ namespace Showtime7.Input
                 @Tackle.started += instance.OnTackle;
                 @Tackle.performed += instance.OnTackle;
                 @Tackle.canceled += instance.OnTackle;
+                @SwitchPlayer.started += instance.OnSwitchPlayer;
+                @SwitchPlayer.performed += instance.OnSwitchPlayer;
+                @SwitchPlayer.canceled += instance.OnSwitchPlayer;
             }
 
             /// <summary>
@@ -627,6 +668,9 @@ namespace Showtime7.Input
                 @Tackle.started -= instance.OnTackle;
                 @Tackle.performed -= instance.OnTackle;
                 @Tackle.canceled -= instance.OnTackle;
+                @SwitchPlayer.started -= instance.OnSwitchPlayer;
+                @SwitchPlayer.performed -= instance.OnSwitchPlayer;
+                @SwitchPlayer.canceled -= instance.OnSwitchPlayer;
             }
 
             /// <summary>
@@ -716,6 +760,13 @@ namespace Showtime7.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnTackle(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "SwitchPlayer" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSwitchPlayer(InputAction.CallbackContext context);
         }
     }
 }

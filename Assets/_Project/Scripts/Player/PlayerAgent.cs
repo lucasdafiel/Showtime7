@@ -10,7 +10,6 @@ namespace Showtime7.Player
         AI
     }
 
-    // Executa antes dos scripts de movimento, posse e drible para garantir inputs sincronizados no mesmo frame
     [DefaultExecutionOrder(-50)]
     public class PlayerAgent : MonoBehaviour
     {
@@ -19,9 +18,11 @@ namespace Showtime7.Player
         [Header("Identidade")]
         [SerializeField] private TeamSide team = TeamSide.Home;
         [SerializeField] private ControlMode controlMode = ControlMode.Human;
+        [SerializeField] private bool isGoalkeeper = false;
 
-        [Header("Feedback Visual de Desequilíbrio (Stun)")]
+        [Header("Feedback Visual")]
         [SerializeField] private Renderer bodyRenderer;
+        [SerializeField] private GameObject humanControlIndicator;
         [SerializeField] private Color stunnedTint = new Color(1f, 0.85f, 0.2f, 1f);
 
         private Showtime7InputActions _input;
@@ -31,10 +32,10 @@ namespace Showtime7.Player
 
         public TeamSide Team => team;
         public ControlMode CurrentControlMode => controlMode;
-        public bool IsHumanControlled => controlMode == ControlMode.Human;
+        public bool IsGoalkeeper => isGoalkeeper;
+        public bool IsHumanControlled => controlMode == ControlMode.Human && !isGoalkeeper;
         public bool IsStunned => _stunTimer > 0f;
 
-        // Comandos do frame atual consumidos por Movement, BallControl, SkillMoves e Tackle
         public Vector2 MoveInput { get; private set; }
         public bool SprintHeld { get; private set; }
         public bool PassPressed { get; private set; }
@@ -56,6 +57,8 @@ namespace Showtime7.Player
             {
                 EnsureInputInitialized();
             }
+
+            UpdateControlIndicator();
         }
 
         private void OnEnable()
@@ -65,6 +68,8 @@ namespace Showtime7.Player
                 EnsureInputInitialized();
                 _input.Gameplay.Enable();
             }
+
+            UpdateControlIndicator();
         }
 
         private void OnDisable()
@@ -105,7 +110,6 @@ namespace Showtime7.Player
 
         private void LateUpdate()
         {
-            // Reseta botões de disparo único ao fim do frame (importante para comandos vindos da IA)
             PassPressed = false;
             TacklePressed = false;
             SkillSpecialPressed = false;
@@ -116,9 +120,25 @@ namespace Showtime7.Player
             team = newTeam;
         }
 
+        public void SetGoalkeeper(bool value)
+        {
+            isGoalkeeper = value;
+            if (isGoalkeeper)
+            {
+                SetControlMode(ControlMode.AI);
+            }
+            UpdateControlIndicator();
+        }
+
         public void SetControlMode(ControlMode newMode)
         {
-            if (controlMode == newMode) return;
+            if (isGoalkeeper) newMode = ControlMode.AI;
+
+            if (controlMode == newMode)
+            {
+                UpdateControlIndicator();
+                return;
+            }
 
             controlMode = newMode;
             ClearAllCommands();
@@ -135,6 +155,8 @@ namespace Showtime7.Player
             {
                 _input?.Gameplay.Disable();
             }
+
+            UpdateControlIndicator();
         }
 
         public void ApplyStun(float duration)
@@ -209,11 +231,18 @@ namespace Showtime7.Player
             SkillSpecialPressed = false;
         }
 
+        private void UpdateControlIndicator()
+        {
+            if (humanControlIndicator != null)
+            {
+                humanControlIndicator.SetActive(IsHumanControlled);
+            }
+        }
+
         private void ApplyStunVisual()
         {
             if (bodyRenderer == null || _wasStunned) return;
 
-            // MaterialPropertyBlock troca a cor em URP sem instanciar cópias de material na memória
             bodyRenderer.GetPropertyBlock(_propBlock);
             _propBlock.SetColor(BaseColorPropId, stunnedTint);
             bodyRenderer.SetPropertyBlock(_propBlock);

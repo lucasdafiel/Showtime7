@@ -49,6 +49,11 @@ namespace Showtime7.Core
             transform.rotation = Quaternion.Euler(cameraPitch, 0f, 0f);
         }
 
+        public void SetPlayerTarget(Transform newTarget)
+        {
+            playerTarget = newTarget;
+        }
+
         private Vector3 CalculateFocusPoint()
         {
             if (playerTarget != null && ballTarget != null)

@@ -12,6 +12,7 @@ namespace Showtime7.Player
         [Header("Referências")]
         [SerializeField] private Transform dribblePoint;
         [SerializeField] private LayerMask ballLayer;
+        [SerializeField] private LayerMask playerLayer;
         [SerializeField] private Transform chargeBarFill;
 
         [Header("Domínio e Condução")]
@@ -21,9 +22,13 @@ namespace Showtime7.Player
         [SerializeField] private float dribbleOffsetJog = 1.05f;
         [SerializeField] private float dribbleOffsetSprint = 1.35f;
 
-        [Header("Passe")]
+        [Header("Passe e Assistência")]
         [SerializeField] private float passForce = 12f;
         [SerializeField] private float passLift = 0.03f;
+        [SerializeField] private float passAssistMaxRange = 22f;
+        [SerializeField] private float passAssistMaxAngle = 45f;
+        [SerializeField] private float minAssistedPassForce = 7.5f;
+        [SerializeField] private float maxAssistedPassForce = 14.5f;
 
         [Header("Chute com Barra de Força")]
         [SerializeField] private float minShootForce = 14f;
@@ -45,6 +50,7 @@ namespace Showtime7.Player
         private Vector3 _skillDribbleOffset;
 
         private readonly Collider[] _ballHits = new Collider[2];
+        private readonly Collider[] _teammateHits = new Collider[14];
 
         public bool HasBall => _currentBall != null && _currentBall.CurrentOwner == transform;
         public BallController CurrentBall => HasBall ? _currentBall : null;
@@ -55,10 +61,8 @@ namespace Showtime7.Player
             _movement = GetComponent<PlayerMovement>();
             _collider = GetComponent<CapsuleCollider>();
 
-            if (ballLayer.value == 0)
-            {
-                ballLayer = LayerMask.GetMask("Ball");
-            }
+            if (ballLayer.value == 0) ballLayer = LayerMask.GetMask("Ball");
+            if (playerLayer.value == 0) playerLayer = LayerMask.GetMask("Player");
 
             if (dribblePoint != null)
             {
@@ -203,11 +207,79 @@ namespace Showtime7.Player
             ClearSkillDribbleOffset();
 
             Vector3 aimDir = GetAimDirection();
+            float finalForce = passForce;
+
+            if (TryGetAssistedPass(aimDir, out Vector3 assistedDir, out float assistedForce))
+            {
+                aimDir = assistedDir;
+                finalForce = assistedForce;
+            }
+
             aimDir.y = passLift;
 
-            _currentBall.ReleaseAndKick(aimDir, passForce);
+            _currentBall.ReleaseAndKick(aimDir, finalForce);
             _currentBall = null;
             _pickupCooldownTimer = pickupCooldown;
+        }
+
+        private bool TryGetAssistedPass(Vector3 aimDir, out Vector3 assistedDir, out float assistedForce)
+        {
+            assistedDir = aimDir;
+            assistedForce = passForce;
+
+            Vector3 flatAim = new Vector3(aimDir.x, 0f, aimDir.z);
+            if (flatAim.sqrMagnitude < 0.001f) return false;
+            flatAim.Normalize();
+
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, passAssistMaxRange, _teammateHits, playerLayer);
+
+            Transform bestTarget = null;
+            float bestScore = float.MaxValue;
+            float bestDistance = 0f;
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider col = _teammateHits[i];
+                if (col.transform == transform) continue;
+                if (!col.TryGetComponent(out PlayerAgent candidate)) continue;
+                if (candidate.Team != _agent.Team || candidate.IsStunned) continue;
+
+                Vector3 toCandidate = col.transform.position - transform.position;
+                toCandidate.y = 0f;
+                float dist = toCandidate.magnitude;
+                if (dist < 1.2f) continue;
+
+                float angle = Vector3.Angle(flatAim, toCandidate / dist);
+                if (angle > passAssistMaxAngle) continue;
+
+                // Prioriza companheiros mais alinhados com a mira e evita recuo acidental para o goleiro
+                float gkPenalty = candidate.IsGoalkeeper ? 22f : 0f;
+                float score = angle + dist * 0.45f + gkPenalty;
+
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    bestTarget = col.transform;
+                    bestDistance = dist;
+                }
+            }
+
+            if (bestTarget == null) return false;
+
+            // Adiantamento sutil se o companheiro estiver correndo
+            Vector3 leadPos = bestTarget.position;
+            if (bestTarget.TryGetComponent(out PlayerMovement mateMove) && mateMove.IsMoving)
+            {
+                leadPos += mateMove.MoveDirection * Mathf.Clamp(bestDistance * 0.12f, 0.3f, 1.5f);
+            }
+
+            Vector3 finalDir = leadPos - transform.position;
+            finalDir.y = 0f;
+            if (finalDir.sqrMagnitude < 0.001f) return false;
+
+            assistedDir = finalDir.normalized;
+            assistedForce = Mathf.Lerp(minAssistedPassForce, maxAssistedPassForce, Mathf.Clamp01(bestDistance / passAssistMaxRange));
+            return true;
         }
 
         private void ExecuteShoot(float chargeRatio)

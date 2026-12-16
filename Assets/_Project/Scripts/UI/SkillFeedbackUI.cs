@@ -37,6 +37,23 @@ namespace Showtime7.UI
             }
         }
 
+        public void SetPlayerSkills(PlayerSkillMoves newSkills)
+        {
+            if (playerSkills == newSkills) return;
+
+            if (isActiveAndEnabled && playerSkills != null)
+            {
+                playerSkills.OnSkillMoveExecuted -= HandleSkillExecuted;
+            }
+
+            playerSkills = newSkills;
+
+            if (isActiveAndEnabled && playerSkills != null)
+            {
+                playerSkills.OnSkillMoveExecuted += HandleSkillExecuted;
+            }
+        }
+
         private void HandleSkillExecuted(SkillMoveType moveType, Vector3 worldPos)
         {
             if (feedbackText == null) return;
