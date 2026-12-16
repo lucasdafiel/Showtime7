@@ -686,9 +686,13 @@ MonoBehaviour:
   shootRange: 12.5
   shootChargeDuration: 0.35
   shootCooldown: 1.4
+  aiPassCooldown: 1.15
+  pressurePassDistance: 2.7
   sprintDistanceThreshold: 4.5
   tackleTriggerDistance: 2
   tackleDecisionCooldown: 0.95
+  teammateSeparationRadius: 2.6
+  teammateSeparationWeight: 0.7
 --- !u!114 &7708880484638971895
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -702,18 +706,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Showtime7.Player.GoalkeeperAI
   ball: {fileID: 0}
-  homeLineX: -15.6
-  awayLineX: 15.6
-  maxPostOffsetZ: 2.05
-  trackingDeadzone: 0.12
-  lateralMoveScale: 0.85
-  saveReach: 1.65
-  maxSaveHeight: 2.35
-  catchMaxBallSpeed: 18.5
-  parryForce: 7.5
+  homeLineX: -15.4
+  awayLineX: 15.4
+  maxPostOffsetZ: 2.15
+  trackingDeadzone: 0.08
+  lateralMoveScale: 1
+  shotPredictionMaxTime: 0.65
+  saveReach: 1.75
+  maxSaveHeight: 2.4
+  catchMaxBallSpeed: 19.5
+  parryForce: 8.2
   saveCooldown: 0.45
-  holdBeforePassSeconds: 0.75
-  distributionPassForce: 10.5
+  holdBeforePassSeconds: 0.6
+  distributionPassForce: 11.5
   distributionLift: 0.05
 --- !u!1 &6581781619555022996
 GameObject:

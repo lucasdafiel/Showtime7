@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using Showtime7.Ball;
 using Showtime7.Player;
 
@@ -19,6 +20,7 @@ namespace Showtime7.Core
 
     // Roda antes de HumanTeamController (-45) e demais scripts para os 14 atletas já existirem no Start()
     [DefaultExecutionOrder(-100)]
+    [NoAutoStaticsCleanup]
     public class TeamRosterManager : MonoBehaviour
     {
         private struct SpawnSlot
