@@ -14,8 +14,8 @@ namespace Showtime7.Player
         [SerializeField] private BallController ball;
 
         [Header("Posicionamento na Baliza")]
-        [SerializeField] private float homeLineX = -15.4f;
-        [SerializeField] private float awayLineX = 15.4f;
+        [SerializeField] private float homeLineX = -22.4f;
+        [SerializeField] private float awayLineX = 22.4f;
         [SerializeField] private float maxPostOffsetZ = 2.15f;
         [SerializeField] private float trackingDeadzone = 0.08f;
         [SerializeField] private float lateralMoveScale = 1.0f;
@@ -29,8 +29,8 @@ namespace Showtime7.Player
         [SerializeField] private float saveCooldown = 0.45f;
 
         [Header("Reposição de Bola")]
-        [SerializeField] private float holdBeforePassSeconds = 0.6f;
-        [SerializeField] private float distributionPassForce = 11.5f;
+        [SerializeField] private float holdBeforePassSeconds = 0.55f;
+        [SerializeField] private float distributionPassForce = 14.0f;
         [SerializeField] private float distributionLift = 0.05f;
 
         private PlayerAgent _agent;

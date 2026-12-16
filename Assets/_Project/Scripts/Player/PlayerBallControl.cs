@@ -23,12 +23,12 @@ namespace Showtime7.Player
         [SerializeField] private float dribbleOffsetSprint = 1.35f;
 
         [Header("Passe e Assistência")]
-        [SerializeField] private float passForce = 12f;
+        [SerializeField] private float passForce = 13.5f;
         [SerializeField] private float passLift = 0.03f;
-        [SerializeField] private float passAssistMaxRange = 22f;
+        [SerializeField] private float passAssistMaxRange = 30f;
         [SerializeField] private float passAssistMaxAngle = 45f;
-        [SerializeField] private float minAssistedPassForce = 7.5f;
-        [SerializeField] private float maxAssistedPassForce = 14.5f;
+        [SerializeField] private float minAssistedPassForce = 8.0f;
+        [SerializeField] private float maxAssistedPassForce = 17.5f;
 
         [Header("Chute com Barra de Força")]
         [SerializeField] private float minShootForce = 14f;

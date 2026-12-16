@@ -18,7 +18,6 @@ namespace Showtime7.Core
         FixoRight
     }
 
-    // Roda antes de HumanTeamController (-45) e demais scripts para os 14 atletas já existirem no Start()
     [DefaultExecutionOrder(-100)]
     [NoAutoStaticsCleanup]
     public class TeamRosterManager : MonoBehaviour
@@ -46,18 +45,18 @@ namespace Showtime7.Core
             }
         }
 
-        // Ordem dos slots preparada para Drop-In (1->6), Showtime (1v1/2v2/3v3) e Drop-Out (5->1)
+        // Formação 7v7 calibrada para arena 50m x 28m (X: -25..+25, Z: -14..+14)
         private static readonly FormationBlueprint[] OutfieldBlueprints =
         {
-            new FormationBlueprint(TacticalRole.Pivo,      new Vector3(-2.8f,  1f,  0.0f), "Pivo"),
-            new FormationBlueprint(TacticalRole.AlaLeft,   new Vector3(-5.5f,  1f,  5.2f), "AlaL"),
-            new FormationBlueprint(TacticalRole.AlaRight,  new Vector3(-5.5f,  1f, -5.2f), "AlaR"),
-            new FormationBlueprint(TacticalRole.Meia,      new Vector3(-8.0f,  1f,  0.0f), "Meia"),
-            new FormationBlueprint(TacticalRole.FixoLeft,  new Vector3(-11.5f, 1f,  3.6f), "FixoL"),
-            new FormationBlueprint(TacticalRole.FixoRight, new Vector3(-11.5f, 1f, -3.6f), "FixoR")
+            new FormationBlueprint(TacticalRole.Pivo,      new Vector3(-3.8f,  1f,  0.0f), "Pivo"),
+            new FormationBlueprint(TacticalRole.AlaLeft,   new Vector3(-8.5f,  1f,  8.2f), "AlaL"),
+            new FormationBlueprint(TacticalRole.AlaRight,  new Vector3(-8.5f,  1f, -8.2f), "AlaR"),
+            new FormationBlueprint(TacticalRole.Meia,      new Vector3(-11.0f, 1f,  0.0f), "Meia"),
+            new FormationBlueprint(TacticalRole.FixoLeft,  new Vector3(-16.5f, 1f,  5.2f), "FixoL"),
+            new FormationBlueprint(TacticalRole.FixoRight, new Vector3(-16.5f, 1f, -5.2f), "FixoR")
         };
 
-        private static readonly Vector3 HomeGoalkeeperPos = new Vector3(-15.4f, 1f, 0f);
+        private static readonly Vector3 HomeGoalkeeperPos = new Vector3(-22.4f, 1f, 0f);
 
         public static TeamRosterManager Instance { get; private set; }
 
@@ -207,7 +206,6 @@ namespace Showtime7.Core
             bool isHome = team == TeamSide.Home;
             Quaternion facingRot = Quaternion.LookRotation(isHome ? Vector3.right : Vector3.left);
 
-            // 1. Goleiro
             Vector3 gkPos = isHome ? HomeGoalkeeperPos : new Vector3(-HomeGoalkeeperPos.x, HomeGoalkeeperPos.y, 0f);
             PlayerAgent gk = SpawnMember(
                 $"{team}_GK",
@@ -224,7 +222,6 @@ namespace Showtime7.Core
             if (isHome) _homeGoalkeeper = gk;
             else _awayGoalkeeper = gk;
 
-            // 2. Seis jogadores de linha
             List<PlayerAgent> outfieldList = isHome ? _homeOutfield : _awayOutfield;
 
             for (int i = 0; i < OutfieldBlueprints.Length; i++)
@@ -232,7 +229,6 @@ namespace Showtime7.Core
                 FormationBlueprint bp = OutfieldBlueprints[i];
                 int slotOrder = i + 1;
 
-                // Espelha X e Z para o time Away manter confrontos diretos equilibrados
                 Vector3 pos = isHome
                     ? bp.HomePosition
                     : new Vector3(-bp.HomePosition.x, bp.HomePosition.y, -bp.HomePosition.z);
@@ -274,7 +270,6 @@ namespace Showtime7.Core
             {
                 agent.ConfigureIdentity(team, isGoalkeeper, slotOrder, bodyMaterial);
 
-                // Apenas o Slot 1 do Home inicia no controle humano; demais começam em IA
                 ControlMode initialMode = (team == TeamSide.Home && !isGoalkeeper && slotOrder == 1)
                     ? ControlMode.Human
                     : ControlMode.AI;

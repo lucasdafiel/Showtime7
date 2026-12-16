@@ -574,12 +574,12 @@ MonoBehaviour:
   pickupCooldown: 0.25
   dribbleOffsetJog: 1.05
   dribbleOffsetSprint: 1.35
-  passForce: 12
+  passForce: 13.5
   passLift: 0.03
-  passAssistMaxRange: 22
+  passAssistMaxRange: 30
   passAssistMaxAngle: 45
   minAssistedPassForce: 7.5
-  maxAssistedPassForce: 14.5
+  maxAssistedPassForce: 17.5
   minShootForce: 14
   maxShootForce: 26
   maxChargeTime: 0.7
@@ -680,19 +680,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Showtime7.Player.SimpleAIController
   ball: {fileID: 0}
-  aiMoveScale: 0.86
-  kickoffReactionDelay: 0.45
-  aimInaccuracyZ: 1.45
-  shootRange: 12.5
-  shootChargeDuration: 0.35
-  shootCooldown: 1.4
-  aiPassCooldown: 1.15
-  pressurePassDistance: 2.7
-  sprintDistanceThreshold: 4.5
-  tackleTriggerDistance: 2
-  tackleDecisionCooldown: 0.95
-  teammateSeparationRadius: 2.6
-  teammateSeparationWeight: 0.7
+  arenaHalfExtents: {x: 25, y: 14}
+  aiMoveScale: 0.88
+  kickoffReactionDelay: 0.4
+  aimInaccuracyZ: 1.35
+  shootRange: 13.5
+  shootChargeDuration: 0.34
+  shootCooldown: 1.45
+  aiPassCooldown: 0.95
+  pressurePassDistance: 3.2
+  passLaneBlockRadius: 1.35
+  sprintDistanceThreshold: 6.5
+  decisionInterval: 0.22
+  spaceSampleRadius: 3.6
+  markingZoneRadius: 9.5
+  teammateSeparationRadius: 3.2
+  teammateSeparationWeight: 0.65
+  tackleTriggerDistance: 1.95
+  tackleDecisionCooldown: 1.1
 --- !u!114 &7708880484638971895
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -706,8 +711,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Showtime7.Player.GoalkeeperAI
   ball: {fileID: 0}
-  homeLineX: -15.4
-  awayLineX: 15.4
+  homeLineX: -22.4
+  awayLineX: 22.4
   maxPostOffsetZ: 2.15
   trackingDeadzone: 0.08
   lateralMoveScale: 1
@@ -717,8 +722,8 @@ MonoBehaviour:
   catchMaxBallSpeed: 19.5
   parryForce: 8.2
   saveCooldown: 0.45
-  holdBeforePassSeconds: 0.6
-  distributionPassForce: 11.5
+  holdBeforePassSeconds: 0.55
+  distributionPassForce: 14
   distributionLift: 0.05
 --- !u!1 &6581781619555022996
 GameObject:
