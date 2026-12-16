@@ -39,6 +39,11 @@ namespace Showtime7.Core
             {
                 ball.OnPossessionChanged += HandleBallPossessionChanged;
             }
+
+            if (TeamRosterManager.Instance != null)
+            {
+                TeamRosterManager.Instance.OnRosterChanged += HandleRosterChanged;
+            }
         }
 
         private void OnEnable()
@@ -56,6 +61,11 @@ namespace Showtime7.Core
             if (ball != null)
             {
                 ball.OnPossessionChanged -= HandleBallPossessionChanged;
+            }
+
+            if (TeamRosterManager.Instance != null)
+            {
+                TeamRosterManager.Instance.OnRosterChanged -= HandleRosterChanged;
             }
 
             _input?.Dispose();
@@ -80,24 +90,35 @@ namespace Showtime7.Core
         public void RefreshRoster()
         {
             _outfieldPlayers.Clear();
-            PlayerAgent[] allAgents = FindObjectsByType<PlayerAgent>();
+
+            IReadOnlyList<PlayerAgent> source = TeamRosterManager.Instance != null
+                ? TeamRosterManager.Instance.GetOutfieldPlayers(humanTeam)
+                : FindObjectsByType<PlayerAgent>();
 
             PlayerAgent initialHuman = null;
 
-            foreach (PlayerAgent agent in allAgents)
+            for (int i = 0; i < source.Count; i++)
             {
-                if (agent.Team != humanTeam || agent.IsGoalkeeper) continue;
+                PlayerAgent agent = source[i];
+                if (agent == null || agent.Team != humanTeam || agent.IsGoalkeeper) continue;
 
                 _outfieldPlayers.Add(agent);
-                if (agent.IsHumanControlled && initialHuman == null)
+                if (agent.gameObject.activeInHierarchy && agent.IsHumanControlled && initialHuman == null)
                 {
                     initialHuman = agent;
                 }
             }
 
-            if (initialHuman == null && _outfieldPlayers.Count > 0)
+            if (initialHuman == null)
             {
-                initialHuman = _outfieldPlayers[0];
+                for (int i = 0; i < _outfieldPlayers.Count; i++)
+                {
+                    if (_outfieldPlayers[i].gameObject.activeInHierarchy)
+                    {
+                        initialHuman = _outfieldPlayers[i];
+                        break;
+                    }
+                }
             }
 
             if (initialHuman != null)
@@ -108,12 +129,16 @@ namespace Showtime7.Core
 
         public void SetActivePlayer(PlayerAgent target)
         {
-            if (target == null || target.IsGoalkeeper || target.Team != humanTeam) return;
+            if (target == null || target.IsGoalkeeper || target.Team != humanTeam || !target.gameObject.activeInHierarchy)
+            {
+                return;
+            }
 
             _activePlayer = target;
 
-            foreach (PlayerAgent agent in _outfieldPlayers)
+            for (int i = 0; i < _outfieldPlayers.Count; i++)
             {
+                PlayerAgent agent = _outfieldPlayers[i];
                 if (agent == null) continue;
                 agent.SetControlMode(agent == _activePlayer ? ControlMode.Human : ControlMode.AI);
             }
@@ -129,12 +154,21 @@ namespace Showtime7.Core
             }
         }
 
+        private void HandleRosterChanged(TeamSide changedTeam)
+        {
+            if (changedTeam != humanTeam) return;
+
+            if (_activePlayer == null || !_activePlayer.gameObject.activeInHierarchy)
+            {
+                RefreshRoster();
+            }
+        }
+
         private void HandleBallPossessionChanged(Transform previousOwner, Transform newOwner)
         {
             if (newOwner == null) return;
             if (!newOwner.TryGetComponent(out PlayerAgent ownerAgent)) return;
 
-            // Troca automática ao receber um passe ou retomar a bola com um companheiro de linha
             if (ownerAgent.Team == humanTeam && !ownerAgent.IsGoalkeeper && ownerAgent != _activePlayer)
             {
                 SetActivePlayer(ownerAgent);
@@ -147,8 +181,9 @@ namespace Showtime7.Core
             PlayerAgent bestCandidate = null;
             float bestDist = float.MaxValue;
 
-            foreach (PlayerAgent candidate in _outfieldPlayers)
+            for (int i = 0; i < _outfieldPlayers.Count; i++)
             {
+                PlayerAgent candidate = _outfieldPlayers[i];
                 if (candidate == null || candidate == _activePlayer || !candidate.gameObject.activeInHierarchy) continue;
 
                 float dist = Vector3.Distance(candidate.transform.position, referencePos);

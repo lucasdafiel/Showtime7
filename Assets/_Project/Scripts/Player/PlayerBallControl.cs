@@ -298,7 +298,13 @@ namespace Showtime7.Player
 
         private Vector3 GetAimDirection()
         {
-            return _movement.IsMoving ? _movement.MoveDirection : transform.forward;
+            Vector2 input = _agent.MoveInput;
+            if (input.sqrMagnitude > 0.01f)
+            {
+                return new Vector3(input.x, 0f, input.y).normalized;
+            }
+
+            return transform.forward;
         }
 
         private void ResetShootCharge()

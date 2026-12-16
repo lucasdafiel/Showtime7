@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Showtime7.Ball;
 using Showtime7.Core;
@@ -14,28 +15,36 @@ namespace Showtime7.Player
         [Header("Balanceamento Humano")]
         [SerializeField] private float aiMoveScale = 0.86f;
         [SerializeField] private float kickoffReactionDelay = 0.45f;
-        [SerializeField] private float aimInaccuracyZ = 1.45f;
+        [SerializeField] private float aimInaccuracyZ = 1.6f;
 
-        [Header("Ataque")]
-        [SerializeField] private float shootRange = 10.5f;
-        [SerializeField] private float shootChargeDuration = 0.32f;
+        [Header("Ataque e Passe")]
+        [SerializeField] private float shootRange = 11.0f;
+        [SerializeField] private float shootChargeDuration = 0.34f;
         [SerializeField] private float shootCooldown = 1.6f;
+        [SerializeField] private float aiPassCooldown = 1.15f;
+        [SerializeField] private float pressurePassDistance = 2.7f;
         [SerializeField] private float sprintDistanceThreshold = 5.5f;
 
-        [Header("Defesa")]
+        [Header("Defesa e Espaçamento 7v7")]
         [SerializeField] private float tackleTriggerDistance = 1.9f;
         [SerializeField] private float tackleDecisionCooldown = 1.15f;
+        [SerializeField] private float teammateSeparationRadius = 2.6f;
+        [SerializeField] private float teammateSeparationWeight = 0.7f;
 
         private PlayerAgent _agent;
         private PlayerBallControl _ballControl;
 
+        private TacticalRole _role = TacticalRole.Meia;
+        private Vector3 _formationAnchor;
+        private bool _hasConfiguredSlot;
+
         private bool _isChargingShot;
         private float _shotChargeTimer;
         private float _shotCooldownTimer;
+        private float _passCooldownTimer;
         private float _tackleDecisionTimer;
         private float _reactionTimer;
         private float _currentAimOffsetZ;
-        private float _homeZLane;
 
         private void Awake()
         {
@@ -50,9 +59,26 @@ namespace Showtime7.Player
                 ball = FindAnyObjectByType<BallController>();
             }
 
-            // Guarda o lado da quadra (faixa Z) onde o jogador inicia para dar amplitude sem amontoar
-            _homeZLane = Mathf.Abs(transform.position.z) > 1.0f ? Mathf.Sign(transform.position.z) * 4.5f : 3.5f;
+            if (!_hasConfiguredSlot)
+            {
+                _formationAnchor = transform.position;
+            }
+
             _reactionTimer = kickoffReactionDelay;
+        }
+
+        public void ConfigureTacticalSlot(Vector3 anchorPosition, TacticalRole role)
+        {
+            _formationAnchor = anchorPosition;
+            _role = role;
+            _hasConfiguredSlot = true;
+        }
+
+        public void TriggerKickoffDelay()
+        {
+            _reactionTimer = kickoffReactionDelay;
+            _isChargingShot = false;
+            _shotChargeTimer = 0f;
         }
 
         private void Update()
@@ -60,6 +86,7 @@ namespace Showtime7.Player
             if (_agent.IsHumanControlled || _agent.IsGoalkeeper || ball == null) return;
 
             if (_shotCooldownTimer > 0f) _shotCooldownTimer -= Time.deltaTime;
+            if (_passCooldownTimer > 0f) _passCooldownTimer -= Time.deltaTime;
             if (_tackleDecisionTimer > 0f) _tackleDecisionTimer -= Time.deltaTime;
 
             if (_reactionTimer > 0f)
@@ -85,14 +112,12 @@ namespace Showtime7.Player
             _isChargingShot = false;
             _shotChargeTimer = 0f;
 
-            // Se um companheiro está com a bola, abre espaço ofensivo para receber passe
             if (ball.HasOwner && ball.CurrentOwnerTeam == _agent.Team)
             {
                 RunOffensiveSupportBehavior();
                 return;
             }
 
-            // Sem posse: apenas o atleta mais próximo da bola pressiona; os demais dão cobertura
             if (IsClosestOutfieldTeammateToBall())
             {
                 RunDefensePressBehavior();
@@ -101,13 +126,6 @@ namespace Showtime7.Player
             {
                 RunDefenseCoverBehavior();
             }
-        }
-
-        public void TriggerKickoffDelay()
-        {
-            _reactionTimer = kickoffReactionDelay;
-            _isChargingShot = false;
-            _shotChargeTimer = 0f;
         }
 
         private void RunAttackBehavior()
@@ -120,14 +138,15 @@ namespace Showtime7.Player
 
             float distToGoal = toGoal.magnitude;
             Vector3 dirToGoal = distToGoal > 0.01f ? toGoal / distToGoal : transform.forward;
-            Vector2 moveInput = new Vector2(dirToGoal.x, dirToGoal.z) * aiMoveScale;
 
+            // Se está carregando o chute, conclui a finalização
             if (_isChargingShot)
             {
                 _shotChargeTimer += Time.deltaTime;
                 bool keepCharging = _shotChargeTimer < shootChargeDuration;
 
-                _agent.SetAICommands(moveInput, false, keepCharging);
+                Vector2 shotAim = new Vector2(dirToGoal.x, dirToGoal.z) * aiMoveScale;
+                _agent.SetAICommands(shotAim, false, keepCharging);
 
                 if (!keepCharging)
                 {
@@ -138,26 +157,71 @@ namespace Showtime7.Player
                 return;
             }
 
-            if (distToGoal <= shootRange && _shotCooldownTimer <= 0f)
+            bool underPressure = IsOpponentPressingAhead(dirToGoal, pressurePassDistance);
+
+            // Toca a bola se estiver pressionado ou se houver um companheiro bem avançado e livre
+            if (_passCooldownTimer <= 0f && (underPressure || distToGoal > shootRange + 2.5f))
+            {
+                if (TryFindBestPassDirection(underPressure, out Vector3 passDir))
+                {
+                    _agent.SetAICommands(new Vector2(passDir.x, passDir.z), false, false);
+                    _agent.TriggerAIPass();
+                    _passCooldownTimer = aiPassCooldown;
+                    return;
+                }
+            }
+
+            if (distToGoal <= shootRange && _shotCooldownTimer <= 0f && !underPressure)
             {
                 _currentAimOffsetZ = Random.Range(-aimInaccuracyZ, aimInaccuracyZ);
                 _isChargingShot = true;
                 _shotChargeTimer = 0f;
-                _agent.SetAICommands(moveInput, false, true);
+
+                Vector2 startAim = new Vector2(dirToGoal.x, dirToGoal.z) * aiMoveScale;
+                _agent.SetAICommands(startAim, false, true);
                 return;
             }
 
-            bool shouldSprint = distToGoal > sprintDistanceThreshold;
+            Vector2 moveInput = new Vector2(dirToGoal.x, dirToGoal.z) * aiMoveScale;
+            bool shouldSprint = distToGoal > sprintDistanceThreshold && !underPressure;
             _agent.SetAICommands(moveInput, shouldSprint, false);
         }
 
         private void RunOffensiveSupportBehavior()
         {
-            float attackDirX = _agent.Team == TeamSide.Home ? 1f : -1f;
-            float supportX = Mathf.Clamp(ball.transform.position.x + attackDirX * 5.5f, -13.5f, 13.5f);
-            float supportZ = ball.transform.position.z >= 0f ? -Mathf.Abs(_homeZLane) : Mathf.Abs(_homeZLane);
+            float attackDir = _agent.Team == TeamSide.Home ? 1f : -1f;
+            float ballX = ball.transform.position.x;
 
-            MoveTowardsPoint(new Vector3(supportX, 0f, supportZ), 1.4f, false);
+            // Deslocamento ofensivo diferente por função mantém amplitude e profundidade sem bolinho
+            float pushOffset = _role switch
+            {
+                TacticalRole.Pivo => 7.5f,
+                TacticalRole.AlaLeft or TacticalRole.AlaRight => 6.0f,
+                TacticalRole.Meia => 4.2f,
+                TacticalRole.FixoLeft or TacticalRole.FixoRight => 2.5f,
+                _ => 4.5f
+            };
+
+            float targetX = Mathf.Lerp(_formationAnchor.x + attackDir * pushOffset, ballX + attackDir * 4.5f, 0.45f);
+            float targetZ = _formationAnchor.z;
+
+            if (_role == TacticalRole.AlaLeft || _role == TacticalRole.AlaRight)
+            {
+                targetZ = Mathf.Sign(_formationAnchor.z) * 6.5f;
+            }
+            else if (_role == TacticalRole.Pivo)
+            {
+                // Pivô se oferece no lado oposto da bola para abrir linha de passe na área
+                targetZ = ball.transform.position.z >= 0f ? -2.2f : 2.2f;
+            }
+
+            Vector3 supportPos = new Vector3(
+                Mathf.Clamp(targetX, -13.5f, 13.5f),
+                0f,
+                Mathf.Clamp(targetZ, -7.8f, 7.8f)
+            );
+
+            MoveTowardsPointWithSeparation(supportPos, 1.3f, false);
         }
 
         private void RunDefensePressBehavior()
@@ -173,7 +237,11 @@ namespace Showtime7.Player
             _agent.SetAICommands(moveInput, shouldSprint, false);
 
             bool opponentHasBall = ball.HasOwner && ball.CurrentOwnerTeam != _agent.Team;
-            if (opponentHasBall && distToBall <= tackleTriggerDistance && _tackleDecisionTimer <= 0f)
+            bool ownerIsGoalkeeper = ball.HasOwner && ball.CurrentOwner != null &&
+                                     ball.CurrentOwner.TryGetComponent(out PlayerAgent ownerAgent) &&
+                                     ownerAgent.IsGoalkeeper;
+
+            if (opponentHasBall && !ownerIsGoalkeeper && distToBall <= tackleTriggerDistance && _tackleDecisionTimer <= 0f)
             {
                 _agent.TriggerAITackle();
                 _tackleDecisionTimer = tackleDecisionCooldown;
@@ -183,36 +251,150 @@ namespace Showtime7.Player
         private void RunDefenseCoverBehavior()
         {
             Vector3 ownGoal = GetOwnGoalPosition();
-            Vector3 coverPos = Vector3.Lerp(ball.transform.position, ownGoal, 0.45f);
-            coverPos.x = Mathf.Clamp(coverPos.x, -13.5f, 13.5f);
-            coverPos.z = Mathf.Clamp(coverPos.z + Mathf.Sign(_homeZLane) * 2.2f, -7.5f, 7.5f);
+            Vector3 ballPos = ball.transform.position;
 
-            MoveTowardsPoint(coverPos, 1.2f, false);
+            // Zonas compactas entre a âncora tática e o próprio gol
+            Vector3 zonalAnchor = Vector3.Lerp(_formationAnchor, ballPos, 0.32f);
+            Vector3 coverPos = Vector3.Lerp(zonalAnchor, ownGoal, 0.22f);
+
+            coverPos.x = Mathf.Clamp(coverPos.x, -13.8f, 13.8f);
+            coverPos.z = Mathf.Clamp(coverPos.z, -7.8f, 7.8f);
+
+            MoveTowardsPointWithSeparation(coverPos, 1.2f, false);
         }
 
-        private void MoveTowardsPoint(Vector3 targetPoint, float stopRadius, bool allowSprint)
+        private void MoveTowardsPointWithSeparation(Vector3 targetPoint, float stopRadius, bool allowSprint)
         {
             Vector3 delta = targetPoint - transform.position;
             delta.y = 0f;
 
-            if (delta.magnitude <= stopRadius)
+            Vector3 separation = ComputeTeammateSeparation();
+            Vector3 desiredDir = delta.magnitude > stopRadius ? delta.normalized : Vector3.zero;
+            Vector3 combined = desiredDir + separation * teammateSeparationWeight;
+
+            if (combined.sqrMagnitude < 0.04f)
             {
                 _agent.SetAICommands(Vector2.zero, false, false);
                 return;
             }
 
-            Vector2 moveInput = new Vector2(delta.x, delta.z).normalized * aiMoveScale;
-            _agent.SetAICommands(moveInput, allowSprint && delta.magnitude > 5f, false);
+            Vector2 moveInput = new Vector2(combined.x, combined.z).normalized * aiMoveScale;
+            _agent.SetAICommands(moveInput, allowSprint && delta.magnitude > 5.5f, false);
+        }
+
+        private Vector3 ComputeTeammateSeparation()
+        {
+            IReadOnlyList<PlayerAgent> teammates = GetTeamOutfieldList(_agent.Team);
+            Vector3 push = Vector3.zero;
+
+            for (int i = 0; i < teammates.Count; i++)
+            {
+                PlayerAgent mate = teammates[i];
+                if (mate == null || mate == _agent || mate.Team != _agent.Team || mate.IsGoalkeeper) continue;
+                if (!mate.gameObject.activeInHierarchy) continue;
+
+                Vector3 away = transform.position - mate.transform.position;
+                away.y = 0f;
+                float dist = away.magnitude;
+
+                if (dist > 0.001f && dist < teammateSeparationRadius)
+                {
+                    float weight = (teammateSeparationRadius - dist) / teammateSeparationRadius;
+                    push += (away / dist) * weight;
+                }
+            }
+
+            return push;
+        }
+
+        private bool IsOpponentPressingAhead(Vector3 forwardDir, float radius)
+        {
+            TeamSide rivalTeam = _agent.Team == TeamSide.Home ? TeamSide.Away : TeamSide.Home;
+            IReadOnlyList<PlayerAgent> opponents = GetTeamOutfieldList(rivalTeam);
+
+            for (int i = 0; i < opponents.Count; i++)
+            {
+                PlayerAgent opp = opponents[i];
+                if (opp == null || opp.Team == _agent.Team || opp.IsGoalkeeper || opp.IsStunned) continue;
+                if (!opp.gameObject.activeInHierarchy) continue;
+
+                Vector3 toOpp = opp.transform.position - transform.position;
+                toOpp.y = 0f;
+                float dist = toOpp.magnitude;
+
+                if (dist <= radius && dist > 0.01f && Vector3.Dot(forwardDir, toOpp / dist) > 0.25f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool TryFindBestPassDirection(bool emergencyPass, out Vector3 passDir)
+        {
+            passDir = Vector3.zero;
+            IReadOnlyList<PlayerAgent> teammates = GetTeamOutfieldList(_agent.Team);
+            TeamSide rivalTeam = _agent.Team == TeamSide.Home ? TeamSide.Away : TeamSide.Home;
+            IReadOnlyList<PlayerAgent> opponents = GetTeamOutfieldList(rivalTeam);
+
+            float attackDir = _agent.Team == TeamSide.Home ? 1f : -1f;
+            float bestScore = emergencyPass ? -2f : 1.8f;
+            Transform bestTarget = null;
+
+            for (int i = 0; i < teammates.Count; i++)
+            {
+                PlayerAgent mate = teammates[i];
+                if (mate == null || mate == _agent || mate.Team != _agent.Team || mate.IsGoalkeeper || mate.IsStunned) continue;
+                if (!mate.gameObject.activeInHierarchy) continue;
+
+                Vector3 toMate = mate.transform.position - transform.position;
+                toMate.y = 0f;
+                float dist = toMate.magnitude;
+
+                if (dist < 3.0f || dist > 19.0f) continue;
+
+                float forwardGain = (mate.transform.position.x - transform.position.x) * attackDir;
+                if (!emergencyPass && forwardGain < 1.5f) continue;
+
+                // Penaliza companheiros marcados de perto
+                float nearestOppDist = 10f;
+                for (int j = 0; j < opponents.Count; j++)
+                {
+                    PlayerAgent opp = opponents[j];
+                    if (opp == null || opp.Team == _agent.Team || !opp.gameObject.activeInHierarchy) continue;
+
+                    float d = Vector3.Distance(mate.transform.position, opp.transform.position);
+                    if (d < nearestOppDist) nearestOppDist = d;
+                }
+
+                float score = forwardGain * 0.8f + Mathf.Min(nearestOppDist, 5f) * 0.7f - dist * 0.12f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestTarget = mate.transform;
+                }
+            }
+
+            if (bestTarget == null) return false;
+
+            Vector3 dir = bestTarget.position - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.01f) return false;
+
+            passDir = dir.normalized;
+            return true;
         }
 
         private bool IsClosestOutfieldTeammateToBall()
         {
             float myDistSqr = (ball.transform.position - transform.position).sqrMagnitude;
-            PlayerAgent[] allAgents = FindObjectsByType<PlayerAgent>();
+            IReadOnlyList<PlayerAgent> teammates = GetTeamOutfieldList(_agent.Team);
 
-            foreach (PlayerAgent other in allAgents)
+            for (int i = 0; i < teammates.Count; i++)
             {
-                if (other == _agent || other.Team != _agent.Team || other.IsGoalkeeper) continue;
+                PlayerAgent other = teammates[i];
+                if (other == null || other == _agent || other.Team != _agent.Team || other.IsGoalkeeper) continue;
                 if (!other.gameObject.activeInHierarchy || other.IsStunned) continue;
 
                 float otherDistSqr = (ball.transform.position - other.transform.position).sqrMagnitude;
@@ -223,6 +405,16 @@ namespace Showtime7.Player
             }
 
             return true;
+        }
+
+        private IReadOnlyList<PlayerAgent> GetTeamOutfieldList(TeamSide team)
+        {
+            if (TeamRosterManager.Instance != null)
+            {
+                return TeamRosterManager.Instance.GetOutfieldPlayers(team);
+            }
+
+            return FindObjectsByType<PlayerAgent>();
         }
 
         private Vector3 GetOpponentGoalPosition()

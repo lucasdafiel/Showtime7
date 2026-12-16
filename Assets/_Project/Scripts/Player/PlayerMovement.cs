@@ -22,6 +22,9 @@ namespace Showtime7.Player
         private Vector3 _overrideVelocity;
         private float _overrideTimer;
 
+        private bool _hasFacingOverride;
+        private Vector3 _facingOverrideDir;
+
         public Vector3 MoveDirection { get; private set; }
         public bool IsMoving => MoveDirection.sqrMagnitude > 0.01f;
         public bool IsSprinting => _isSprinting && IsMoving;
@@ -79,6 +82,20 @@ namespace Showtime7.Player
             _overrideTimer = 0f;
         }
 
+        public void SetFacingOverride(Vector3 worldDirection)
+        {
+            worldDirection.y = 0f;
+            if (worldDirection.sqrMagnitude < 0.001f) return;
+
+            _facingOverrideDir = worldDirection.normalized;
+            _hasFacingOverride = true;
+        }
+
+        public void ClearFacingOverride()
+        {
+            _hasFacingOverride = false;
+        }
+
         public void ResetPosition(Vector3 targetPosition, Quaternion targetRotation)
         {
             ClearVelocityOverride();
@@ -122,7 +139,6 @@ namespace Showtime7.Player
             Vector3 currentVel = _rb.linearVelocity;
             Vector3 currentHorizontalVel = new Vector3(currentVel.x, 0f, currentVel.z);
 
-            // Desaceleração mais alta que a aceleração garante cortes secos no estilo futebol de rua
             float rate = IsMoving ? acceleration : deceleration;
             Vector3 nextHorizontalVel = Vector3.MoveTowards(
                 currentHorizontalVel,
@@ -135,6 +151,18 @@ namespace Showtime7.Player
 
         private void ApplyRotation()
         {
+            if (_hasFacingOverride)
+            {
+                Quaternion forcedRotation = Quaternion.LookRotation(_facingOverrideDir, Vector3.up);
+                Quaternion nextForced = Quaternion.RotateTowards(
+                    _rb.rotation,
+                    forcedRotation,
+                    turnSpeed * 1.5f * Time.fixedDeltaTime
+                );
+                _rb.MoveRotation(nextForced);
+                return;
+            }
+
             if (!IsMoving) return;
 
             Quaternion targetRotation = Quaternion.LookRotation(MoveDirection, Vector3.up);

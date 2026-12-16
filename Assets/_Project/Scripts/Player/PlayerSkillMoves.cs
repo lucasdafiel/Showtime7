@@ -199,6 +199,7 @@ namespace Showtime7.Player
                 if (col.transform == transform) continue;
                 if (!col.TryGetComponent(out PlayerAgent otherAgent)) continue;
                 if (otherAgent.Team == _agent.Team) continue;
+                if (otherAgent.IsGoalkeeper) continue;
 
                 Vector3 toDefender = col.transform.position - transform.position;
                 toDefender.y = 0f;

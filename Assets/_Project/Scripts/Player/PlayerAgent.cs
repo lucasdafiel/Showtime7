@@ -33,6 +33,7 @@ namespace Showtime7.Player
         public TeamSide Team => team;
         public ControlMode CurrentControlMode => controlMode;
         public bool IsGoalkeeper => isGoalkeeper;
+        public int SlotOrder { get; private set; }
         public bool IsHumanControlled => controlMode == ControlMode.Human && !isGoalkeeper;
         public bool IsStunned => _stunTimer > 0f;
 
@@ -115,6 +116,30 @@ namespace Showtime7.Player
             SkillSpecialPressed = false;
         }
 
+        public void ConfigureIdentity(TeamSide newTeam, bool goalkeeper, int slotOrder, Material bodyMaterial)
+        {
+            team = newTeam;
+            isGoalkeeper = goalkeeper;
+            SlotOrder = slotOrder;
+
+            if (bodyRenderer == null)
+            {
+                bodyRenderer = GetComponent<Renderer>();
+            }
+
+            if (bodyRenderer != null && bodyMaterial != null)
+            {
+                bodyRenderer.sharedMaterial = bodyMaterial;
+            }
+
+            if (isGoalkeeper)
+            {
+                SetControlMode(ControlMode.AI);
+            }
+
+            UpdateControlIndicator();
+        }
+
         public void SetTeam(TeamSide newTeam)
         {
             team = newTeam;
@@ -161,7 +186,8 @@ namespace Showtime7.Player
 
         public void ApplyStun(float duration)
         {
-            if (duration <= 0f) return;
+            // Goleiro é protegido contra stun na pequena área para evitar gols bugados na reposição
+            if (duration <= 0f || isGoalkeeper) return;
 
             _stunTimer = Mathf.Max(_stunTimer, duration);
             ClearAllCommands();

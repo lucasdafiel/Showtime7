@@ -1,22 +1,12 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using Showtime7.Ball;
-using Showtime7.Player;
 
 namespace Showtime7.Core
 {
     public class SandboxScoreManager : MonoBehaviour
     {
-        private struct SpawnRecord
-        {
-            public PlayerMovement Movement;
-            public SimpleAIController AiController;
-            public Vector3 Position;
-            public Quaternion Rotation;
-        }
-
         [Header("Sensores de Gol")]
         [SerializeField] private GoalZone westGoalZone;
         [SerializeField] private GoalZone eastGoalZone;
@@ -30,7 +20,6 @@ namespace Showtime7.Core
         [SerializeField] private TMP_Text scoreText;
         [SerializeField] private TMP_Text goalBannerText;
 
-        private readonly List<SpawnRecord> _spawnRecords = new List<SpawnRecord>();
         private int _homeScore;
         private int _awayScore;
         private bool _isResetting;
@@ -39,7 +28,6 @@ namespace Showtime7.Core
         {
             if (ball == null) ball = FindAnyObjectByType<BallController>();
 
-            CaptureInitialSpawns();
             UpdateScoreUI();
             SetGoalBanner(false, string.Empty);
         }
@@ -54,23 +42,6 @@ namespace Showtime7.Core
         {
             if (westGoalZone != null) westGoalZone.OnGoalScored -= HandleGoalScored;
             if (eastGoalZone != null) eastGoalZone.OnGoalScored -= HandleGoalScored;
-        }
-
-        private void CaptureInitialSpawns()
-        {
-            _spawnRecords.Clear();
-            PlayerMovement[] players = FindObjectsByType<PlayerMovement>();
-
-            foreach (PlayerMovement movement in players)
-            {
-                _spawnRecords.Add(new SpawnRecord
-                {
-                    Movement = movement,
-                    AiController = movement.GetComponent<SimpleAIController>(),
-                    Position = movement.transform.position,
-                    Rotation = movement.transform.rotation
-                });
-            }
         }
 
         private void HandleGoalScored(TeamSide scoringTeam, BallController scoredBall)
@@ -103,15 +74,9 @@ namespace Showtime7.Core
                 ball.ResetBall(ballKickoffPosition);
             }
 
-            foreach (SpawnRecord record in _spawnRecords)
+            if (TeamRosterManager.Instance != null)
             {
-                if (record.Movement == null) continue;
-
-                record.Movement.ResetPosition(record.Position, record.Rotation);
-                if (record.AiController != null)
-                {
-                    record.AiController.TriggerKickoffDelay();
-                }
+                TeamRosterManager.Instance.ResetAllPlayersToFormation();
             }
 
             SetGoalBanner(false, string.Empty);

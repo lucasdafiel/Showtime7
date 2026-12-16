@@ -143,9 +143,13 @@ namespace Showtime7.Player
                 {
                     if (previousOwner == transform) continue;
 
-                    if (previousOwner.TryGetComponent(out PlayerAgent ownerAgent) && ownerAgent.Team == _agent.Team)
+                    if (previousOwner.TryGetComponent(out PlayerAgent ownerAgent))
                     {
-                        continue;
+                        // Nunca permite dar bote em companheiro nem no goleiro segurando a bola
+                        if (ownerAgent.Team == _agent.Team || ownerAgent.IsGoalkeeper)
+                        {
+                            continue;
+                        }
                     }
 
                     if (previousOwner.TryGetComponent(out PlayerSkillMoves ownerSkills) && ownerSkills.IsEvadingTackle)
