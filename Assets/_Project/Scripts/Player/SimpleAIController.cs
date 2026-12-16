@@ -40,7 +40,7 @@ namespace Showtime7.Player
         {
             if (ball == null)
             {
-                ball = FindFirstObjectByType<BallController>();
+                ball = FindAnyObjectByType<BallController>();
             }
         }
 

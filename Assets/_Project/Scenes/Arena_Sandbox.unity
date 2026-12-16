@@ -875,9 +875,11 @@ MonoBehaviour:
   westGoalZone: {fileID: 940157687}
   eastGoalZone: {fileID: 2144186668}
   ball: {fileID: 1544006980}
-  player: {fileID: 1251864198}
+  homePlayer: {fileID: 1251864198}
+  awayPlayer: {fileID: 1735538300}
   ballKickoffPosition: {x: 0, y: 1.2, z: 0}
-  playerKickoffPosition: {x: -4, y: 1, z: 0}
+  homeKickoffPosition: {x: -4, y: 1, z: 0}
+  awayKickoffPosition: {x: 4, y: 1, z: 0}
   resetDelaySeconds: 1.5
   scoreText: {fileID: 1877166103}
   goalBannerText: {fileID: 1517154442}
@@ -1200,6 +1202,86 @@ Transform:
   - {fileID: 2144186667}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1735538299
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2629676869504598269, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b6bb0029c59b55548b22ae1908c019aa, type: 2}
+    - target: {fileID: 3051069761584787770, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: team
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3051069761584787770, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: controlMode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5637041026115883077, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_Name
+      value: Opponent
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: 6653062476509546941, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+--- !u!114 &1735538300 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 591689642358870337, guid: 9876cca4bb716884faec44cad69bc846, type: 3}
+  m_PrefabInstance: {fileID: 1735538299}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b66d22072cc4c248b45811ac73505de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Showtime7.Player.PlayerMovement
 --- !u!1 &1749614571
 GameObject:
   m_ObjectHideFlags: 0
@@ -1998,3 +2080,4 @@ SceneRoots:
   - {fileID: 289230992}
   - {fileID: 781613556}
   - {fileID: 662882023}
+  - {fileID: 1735538299}
