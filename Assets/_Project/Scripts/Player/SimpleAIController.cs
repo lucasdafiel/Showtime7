@@ -208,7 +208,7 @@ namespace Showtime7.Player
         private bool IsClosestOutfieldTeammateToBall()
         {
             float myDistSqr = (ball.transform.position - transform.position).sqrMagnitude;
-            PlayerAgent[] allAgents = FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
+            PlayerAgent[] allAgents = FindObjectsByType<PlayerAgent>();
 
             foreach (PlayerAgent other in allAgents)
             {

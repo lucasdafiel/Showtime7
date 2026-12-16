@@ -80,7 +80,7 @@ namespace Showtime7.Core
         public void RefreshRoster()
         {
             _outfieldPlayers.Clear();
-            PlayerAgent[] allAgents = FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
+            PlayerAgent[] allAgents = FindObjectsByType<PlayerAgent>();
 
             PlayerAgent initialHuman = null;
 

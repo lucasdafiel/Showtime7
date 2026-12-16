@@ -59,7 +59,7 @@ namespace Showtime7.Core
         private void CaptureInitialSpawns()
         {
             _spawnRecords.Clear();
-            PlayerMovement[] players = FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
+            PlayerMovement[] players = FindObjectsByType<PlayerMovement>();
 
             foreach (PlayerMovement movement in players)
             {

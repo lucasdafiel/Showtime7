@@ -160,7 +160,7 @@ namespace Showtime7.Player
 
         private Vector3 GetBestTeammateDirection()
         {
-            PlayerAgent[] allAgents = FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
+            PlayerAgent[] allAgents = FindObjectsByType<PlayerAgent>();
             Transform bestTeammate = null;
             float bestScore = float.MaxValue;
 
