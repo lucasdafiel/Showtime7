@@ -1,5 +1,95 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &878884616007289984
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5768549826188377354}
+  - component: {fileID: 7229240382705841237}
+  - component: {fileID: 5707532108511375351}
+  m_Layer: 8
+  m_Name: BallVisual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5768549826188377354
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878884616007289984}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6029880608759452540}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &7229240382705841237
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878884616007289984}
+  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &5707532108511375351
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 878884616007289984}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 21af43df77b29ac418a421ab8a7f3bbd, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6341475825039154881
 GameObject:
   m_ObjectHideFlags: 0
@@ -14,6 +104,7 @@ GameObject:
   - component: {fileID: 2713772682358659382}
   - component: {fileID: 7687069796186042841}
   - component: {fileID: 1874721003517087374}
+  - component: {fileID: 7307714044112795429}
   m_Layer: 8
   m_Name: Ball
   m_TagString: Untagged
@@ -33,7 +124,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 1.5, z: 0}
   m_LocalScale: {x: 0.45, y: 0.45, z: 0.45}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 5768549826188377354}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &1790229880734114011
@@ -51,7 +143,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6341475825039154881}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -154,12 +246,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Showtime7.Ball.BallController
   maxSpeed: 28
-  groundExtraDrag: 1.2
+  groundExtraDrag: 0.38
+  turfRollingFriction: 2
   wallBounceBoost: 1
   maxBounceVerticalSpeed: 4
+  maxSoftPossessionDistance: 2.75
+  maxSoftPossessionHeight: 1.55
+  releaseCollisionGraceTime: 0.18
   dribbleFollowSpeed: 22
   maxDribblePullSpeed: 16
   maxDribbleBreakDistance: 2.2
+  wallSafetyMargin: 0.06
+  playerLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  bodyDeflectionRestitution: 0.55
+  bodyVelocityTransfer: 0.7
+  maxBodyDeflectionSpeed: 16
+  maxBodyDeflectionLift: 2.6
+  pointBlankWallCheckDistance: 0.35
+  pointBlankBounceRetention: 0.55
+  safetyRespawnPosition: {x: 0, y: 1.5, z: 0}
+  minAllowedY: -2
   wallLayer:
     serializedVersion: 2
     m_Bits: 128
@@ -169,3 +277,30 @@ MonoBehaviour:
   groundCheckDistance: 0.3
   enableDebugKick: 0
   debugKickForce: 18
+--- !u!114 &7307714044112795429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6341475825039154881}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2504f7273bb81645b16319e21f876fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Showtime7.Ball.BallVisualJuice
+  visualTarget: {fileID: 5768549826188377354}
+  ballRadius: 0.225
+  spinMultiplier: 1.15
+  groundCheckMargin: 0.18
+  airSpinDecay: 1.2
+  applyProceduralPattern: 1
+  basePanelColor: {r: 0.95, g: 0.96, b: 0.98, a: 1}
+  darkPanelColor: {r: 0.11, g: 0.13, b: 0.18, a: 1}
+  accentRimColor: {r: 0.05, g: 0.78, b: 0.92, a: 1}
+  enableGroundShadow: 1
+  shadowGroundY: 0.025
+  shadowBaseScale: 0.62
+  shadowMinScale: 0.3
+  shadowMaxAlpha: 0.58
+  shadowFadeHeight: 4.5

@@ -574,6 +574,22 @@ MonoBehaviour:
   pickupRadius: 1.15
   maxPickupHeight: 1.2
   pickupCooldown: 0.25
+  maxCleanInterceptSpeed: 14.5
+  exposedBallStealOwnerDistance: 1.05
+  stealAdvantageMargin: 0.12
+  exposedStealVictimCooldown: 0.35
+  footReachRadius: 1.45
+  maxTouchHeight: 1.1
+  jogTouchInterval: 0.2
+  sprintTouchInterval: 0.31
+  cutTouchInterval: 0.14
+  jogTouchAheadBonus: 2
+  sprintTouchAheadBonus: 3.5
+  cutTouchBonus: 1.7
+  jogLaneLookahead: 1.35
+  sprintLaneLookahead: 2.15
+  idleTrapDistance: 0.78
+  idleTrapSpeedThreshold: 0.45
   dribbleOffsetJog: 1.05
   dribbleOffsetSprint: 1.35
   passForce: 13.5
